@@ -184,6 +184,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          is_disabled: boolean
           journey_stage: string | null
           lifestyle_preferences: string[] | null
           onboarding_completed: boolean
@@ -204,6 +205,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          is_disabled?: boolean
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
@@ -224,6 +226,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          is_disabled?: boolean
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
@@ -400,7 +403,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "user"
+      app_role: "admin" | "user" | "support"
       application_status:
         | "saved"
         | "applied"
@@ -536,7 +539,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "user"],
+      app_role: ["admin", "user", "support"],
       application_status: [
         "saved",
         "applied",

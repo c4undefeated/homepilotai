@@ -48,8 +48,20 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data: signInData, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
+    // Check if user is disabled
+    if (signInData.user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("is_disabled")
+        .eq("user_id", signInData.user.id)
+        .single();
+      if (profile?.is_disabled) {
+        await supabase.auth.signOut();
+        throw new Error("Your account has been disabled. Please contact support.");
+      }
+    }
   };
 
   const signOut = async () => {
