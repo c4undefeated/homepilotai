@@ -10,40 +10,23 @@ import { useContactLimit } from "@/hooks/useContactLimit";
 import ProGateModal from "@/components/ProGateModal";
 import ContactPropertyModal from "@/components/property/ContactPropertyModal";
 import ContactFeedbackModal from "@/components/property/ContactFeedbackModal";
-import { Heart, MapPin, Bed, Bath, Ruler, ArrowLeft, Star, Shield, Car, TreePine, Building, Mail } from "lucide-react";
+import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
+  place_id: string;
   title: string;
   address: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  sqft: number;
-  price_score: number;
-  neighborhood_score: number;
-  commute_estimate: string;
-  is_hidden_deal: boolean;
-  highlights: string[];
+  lat: number;
+  lng: number;
+  rating: number | null;
+  total_ratings: number | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string[] | null;
+  photos: string[];
+  google_maps_url: string;
 }
-
-const ScoreBar = ({ label, score, icon }: { label: string; score: number; icon: React.ReactNode }) => {
-  const color = score >= 8 ? "bg-accent" : score >= 5 ? "bg-yellow-500" : "bg-destructive";
-  return (
-    <div className="flex items-center gap-3">
-      <div className="text-muted-foreground">{icon}</div>
-      <div className="flex-1">
-        <div className="flex justify-between text-sm mb-1">
-          <span className="text-foreground font-medium">{label}</span>
-          <span className="font-semibold">{score}/10</span>
-        </div>
-        <div className="h-2 bg-muted rounded-full overflow-hidden">
-          <div className={`h-full rounded-full transition-all ${color}`} style={{ width: `${score * 10}%` }} />
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const PropertyDetails = () => {
   const location = useLocation();
@@ -55,15 +38,17 @@ const PropertyDetails = () => {
   const [showContact, setShowContact] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [propertyEmail, setPropertyEmail] = useState<string | undefined>();
+  const [activePhoto, setActivePhoto] = useState(0);
   const listing = location.state?.listing as Listing | undefined;
 
   useEffect(() => {
     if (!listing) return;
     const lookup = async () => {
+      // Look up by place_id first, then by property_name
       const { data } = await supabase
         .from("property_contacts")
         .select("contact_email")
-        .eq("property_name", listing.title)
+        .or(`place_id.eq.${listing.place_id},property_name.eq.${listing.title}`)
         .eq("verified", true)
         .limit(1)
         .maybeSingle();
@@ -88,10 +73,12 @@ const PropertyDetails = () => {
   const saveHome = async () => {
     if (!user) return;
     const { error } = await supabase.from("saved_homes").insert({
-      user_id: user.id, title: listing.title, address: listing.address,
-      price: listing.price, bedrooms: listing.bedrooms, bathrooms: listing.bathrooms,
-      sqft: listing.sqft, price_score: listing.price_score,
-      neighborhood_score: listing.neighborhood_score, is_hidden_deal: listing.is_hidden_deal,
+      user_id: user.id,
+      title: listing.title,
+      address: listing.address,
+      image_url: listing.photos?.[0] || null,
+      listing_url: listing.google_maps_url,
+      notes: listing.place_id,
     });
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
@@ -112,91 +99,138 @@ const PropertyDetails = () => {
     }
   };
 
-  const commuteScore = Math.round((listing.price_score + listing.neighborhood_score) / 2);
-  const safetyScore = Math.min(10, Math.round(listing.neighborhood_score * 0.9 + 1));
-
-  const lifestyleTags = [
-    ...(listing.highlights || []),
-    listing.neighborhood_score >= 7 ? "Walkable neighborhood" : null,
-    listing.price_score >= 8 ? "Great value" : null,
-    listing.is_hidden_deal ? "Hidden gem" : null,
-  ].filter(Boolean);
+  const photos = listing.photos || [];
 
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
-      <ContactPropertyModal open={showContact} onOpenChange={handleContactClose} propertyName={listing.title} propertyAddress={listing.address} propertyEmail={propertyEmail} />
-      <ContactFeedbackModal open={showFeedback} onOpenChange={setShowFeedback} propertyName={listing.title} propertyAddress={listing.address} />
+      <ContactPropertyModal
+        open={showContact}
+        onOpenChange={handleContactClose}
+        propertyName={listing.title}
+        propertyAddress={listing.address}
+        propertyEmail={propertyEmail}
+      />
+      <ContactFeedbackModal
+        open={showFeedback}
+        onOpenChange={setShowFeedback}
+        propertyName={listing.title}
+        propertyAddress={listing.address}
+      />
 
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground mb-4 text-sm">
         <ArrowLeft size={16} /> Back to results
       </button>
 
+      {/* Header */}
       <div className="mb-6">
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-display font-bold text-foreground">{listing.title}</h1>
-            <p className="text-muted-foreground flex items-center gap-1 mt-1">
-              <MapPin size={14} /> {listing.address}
-            </p>
-          </div>
-          {listing.is_hidden_deal && (
-            <Badge className="bg-accent text-accent-foreground">Hidden Deal</Badge>
-          )}
-        </div>
-        <p className="text-3xl font-display font-bold text-primary mt-3">
-          ${listing.price.toLocaleString()}/mo
+        <h1 className="text-2xl font-display font-bold text-foreground">{listing.title}</h1>
+        <p className="text-muted-foreground flex items-center gap-1 mt-1">
+          <MapPin size={14} /> {listing.address}
         </p>
-        <div className="flex gap-4 text-sm text-muted-foreground mt-2">
-          <span className="flex items-center gap-1"><Bed size={14} /> {listing.bedrooms} bed</span>
-          <span className="flex items-center gap-1"><Bath size={14} /> {listing.bathrooms} bath</span>
-          <span className="flex items-center gap-1"><Ruler size={14} /> {listing.sqft} sqft</span>
+        <div className="flex items-center gap-4 mt-2">
+          {listing.rating && (
+            <span className="flex items-center gap-1 text-sm">
+              <Star size={14} className="text-yellow-500 fill-yellow-500" />
+              {listing.rating}
+              {listing.total_ratings && (
+                <span className="text-muted-foreground">({listing.total_ratings} reviews)</span>
+              )}
+            </span>
+          )}
+          <a
+            href={listing.google_maps_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary text-sm flex items-center gap-1 hover:underline"
+          >
+            <ExternalLink size={12} /> View on Google Maps
+          </a>
         </div>
+        <p className="text-lg text-muted-foreground mt-2">Contact property for pricing</p>
       </div>
 
+      {/* Photo Gallery */}
       <Card className="p-0 mb-6 overflow-hidden">
-        <div className="grid grid-cols-3 gap-0.5">
-          <div className="col-span-2 row-span-2 bg-muted h-48 flex items-center justify-center">
+        {photos.length > 0 ? (
+          <>
+            <div className="h-64 relative">
+              <img
+                src={photos[activePhoto]}
+                alt={`${listing.title} photo ${activePhoto + 1}`}
+                className="w-full h-full object-cover"
+              />
+              {photos.length > 1 && (
+                <div className="absolute bottom-2 right-2">
+                  <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm">
+                    {activePhoto + 1} / {photos.length}
+                  </Badge>
+                </div>
+              )}
+            </div>
+            {photos.length > 1 && (
+              <div className="flex gap-1 p-2 overflow-x-auto">
+                {photos.map((photo, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActivePhoto(i)}
+                    className={`shrink-0 w-16 h-12 rounded-md overflow-hidden border-2 transition-colors ${
+                      i === activePhoto ? "border-primary" : "border-transparent"
+                    }`}
+                  >
+                    <img src={photo} alt="" className="w-full h-full object-cover" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="h-48 flex items-center justify-center bg-muted">
             <Building size={48} className="text-muted-foreground/30" />
           </div>
-          <div className="bg-muted h-24 flex items-center justify-center">
-            <Building size={24} className="text-muted-foreground/30" />
-          </div>
-          <div className="bg-muted h-24 flex items-center justify-center">
-            <Building size={24} className="text-muted-foreground/30" />
-          </div>
-        </div>
+        )}
       </Card>
 
+      {/* Property Info */}
       <Card className="p-5 mb-4">
-        <h2 className="font-display font-semibold text-foreground mb-3">AI Property Summary</h2>
+        <h2 className="font-display font-semibold text-foreground mb-3">Property Details</h2>
         <div className="space-y-2 text-sm text-muted-foreground">
-          <p>📍 {listing.commute_estimate}</p>
-          <p>🏘️ Neighborhood score: {listing.neighborhood_score}/10 — {listing.neighborhood_score >= 7 ? "Great area with walkable amenities" : "Developing neighborhood with potential"}</p>
-          <p>💰 Price value: {listing.price_score}/10 — {listing.price_score >= 7 ? "Excellent deal for the area" : "Fair market pricing"}</p>
-          <p>👥 Best for: {listing.bedrooms >= 3 ? "Families" : listing.bedrooms >= 2 ? "Couples & remote workers" : "Students & young professionals"}</p>
+          {listing.phone && (
+            <p className="flex items-center gap-2">
+              <Phone size={14} className="text-foreground" />
+              <a href={`tel:${listing.phone}`} className="hover:text-foreground">{listing.phone}</a>
+            </p>
+          )}
+          {listing.website && (
+            <p className="flex items-center gap-2">
+              <Globe size={14} className="text-foreground" />
+              <a href={listing.website} target="_blank" rel="noopener noreferrer" className="hover:text-foreground truncate">
+                Visit Website
+              </a>
+            </p>
+          )}
+          {listing.opening_hours && (
+            <div className="flex items-start gap-2">
+              <Clock size={14} className="text-foreground mt-0.5 shrink-0" />
+              <div>
+                {listing.opening_hours.map((h, i) => (
+                  <p key={i} className="text-xs">{h}</p>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </Card>
 
-      <Card className="p-5 mb-4">
-        <h2 className="font-display font-semibold text-foreground mb-4">Price Insights</h2>
-        <div className="space-y-4">
-          <ScoreBar label="Price Score" score={listing.price_score} icon={<Star size={16} />} />
-          <ScoreBar label="Area Score" score={listing.neighborhood_score} icon={<TreePine size={16} />} />
-          <ScoreBar label="Commute Score" score={commuteScore} icon={<Car size={16} />} />
-          <ScoreBar label="Safety Score" score={safetyScore} icon={<Shield size={16} />} />
-        </div>
-      </Card>
+      {!propertyEmail && (
+        <Card className="p-4 mb-4 border-dashed">
+          <p className="text-sm text-muted-foreground">
+            📧 Property email not available yet — you can still send this inquiry and paste the property email if you have it.
+          </p>
+        </Card>
+      )}
 
-      <Card className="p-5 mb-6">
-        <h2 className="font-display font-semibold text-foreground mb-3">Lifestyle Tags</h2>
-        <div className="flex flex-wrap gap-2">
-          {lifestyleTags.map((tag, i) => (
-            <Badge key={i} variant="secondary" className="rounded-full px-3 py-1">{tag}</Badge>
-          ))}
-        </div>
-      </Card>
-
+      {/* Sticky Actions */}
       <div className="sticky bottom-16 md:bottom-0 bg-background/90 backdrop-blur-lg border-t border-border p-4 -mx-6 mt-4">
         <div className="flex gap-2 max-w-4xl mx-auto">
           <Button onClick={saveHome} variant="outline" className="flex-1 rounded-full">

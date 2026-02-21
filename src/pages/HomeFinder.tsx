@@ -6,24 +6,26 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
 import ProGateModal from "@/components/ProGateModal";
-import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar } from "lucide-react";
+import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
+  place_id: string;
   title: string;
   address: string;
-  price: number;
-  bedrooms: number;
-  bathrooms: number;
-  sqft: number;
-  price_score: number;
-  neighborhood_score: number;
-  commute_estimate: string;
-  is_hidden_deal: boolean;
-  highlights: string[];
+  lat: number;
+  lng: number;
+  rating: number | null;
+  total_ratings: number | null;
+  phone: string | null;
+  website: string | null;
+  opening_hours: string[] | null;
+  photos: string[];
+  google_maps_url: string;
 }
 
 const HomeFinder = () => {
@@ -84,6 +86,9 @@ const HomeFinder = () => {
       });
       if (error) throw error;
       setListings(data?.listings || []);
+      if (!data?.listings?.length) {
+        toast({ title: "No results", description: "Try a different city or broader search." });
+      }
     } catch (e: any) {
       toast({ title: "Search failed", description: e.message, variant: "destructive" });
     } finally {
@@ -100,10 +105,12 @@ const HomeFinder = () => {
   const saveHome = async (listing: Listing) => {
     if (!user) return;
     const { error } = await supabase.from("saved_homes").insert({
-      user_id: user.id, title: listing.title, address: listing.address,
-      price: listing.price, bedrooms: listing.bedrooms, bathrooms: listing.bathrooms,
-      sqft: listing.sqft, price_score: listing.price_score,
-      neighborhood_score: listing.neighborhood_score, is_hidden_deal: listing.is_hidden_deal,
+      user_id: user.id,
+      title: listing.title,
+      address: listing.address,
+      image_url: listing.photos?.[0] || null,
+      listing_url: listing.google_maps_url,
+      notes: listing.place_id,
     });
     if (error) toast({ title: "Error saving", description: error.message, variant: "destructive" });
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
@@ -113,7 +120,7 @@ const HomeFinder = () => {
     if (!isPro) { setShowProModal(true); return; }
     if (!user) return;
     const { error } = await supabase.from("applications").insert({
-      user_id: user.id, home_title: listing.title, address: listing.address, price: listing.price,
+      user_id: user.id, home_title: listing.title, address: listing.address,
     });
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else toast({ title: "Added!", description: "Property added to applications" });
@@ -126,12 +133,6 @@ const HomeFinder = () => {
   const planTour = (listing: Listing) => {
     if (!isPro) { setShowProModal(true); return; }
     navigate("/applications", { state: { scheduleTour: listing } });
-  };
-
-  const scoreColor = (score: number) => {
-    if (score >= 8) return "text-accent";
-    if (score >= 5) return "text-yellow-500";
-    return "text-destructive";
   };
 
   return (
@@ -159,73 +160,100 @@ const HomeFinder = () => {
       </div>
 
       {loading && (
-        <div className="text-center py-12">
-          <Loader2 className="animate-spin mx-auto text-primary mb-3" size={32} />
-          <p className="text-muted-foreground">AI is searching for your perfect home...</p>
+        <div className="grid sm:grid-cols-2 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Card key={i} className="p-5">
+              <Skeleton className="h-40 w-full rounded-md mb-3" />
+              <Skeleton className="h-5 w-3/4 mb-2" />
+              <Skeleton className="h-4 w-full mb-3" />
+              <Skeleton className="h-4 w-1/2 mb-3" />
+              <div className="flex gap-2">
+                <Skeleton className="h-8 flex-1" />
+                <Skeleton className="h-8 flex-1" />
+              </div>
+            </Card>
+          ))}
         </div>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-4">
-        {listings.map((listing, i) => (
-          <Card key={i} className="p-5 hover:shadow-card-hover transition-all duration-300">
-            <div className="flex justify-between items-start mb-3">
-              <div>
-                <h3 className="font-display font-semibold text-foreground">{listing.title}</h3>
-                <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <MapPin size={14} /> {listing.address}
-                </p>
+      {!loading && (
+        <div className="grid sm:grid-cols-2 gap-4">
+          {listings.map((listing) => (
+            <Card key={listing.place_id} className="overflow-hidden hover:shadow-card-hover transition-all duration-300">
+              {/* Photo */}
+              <div className="h-40 bg-muted relative">
+                {listing.photos?.[0] ? (
+                  <img
+                    src={listing.photos[0]}
+                    alt={listing.title}
+                    className="w-full h-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Building size={48} className="text-muted-foreground/30" />
+                  </div>
+                )}
               </div>
-              {listing.is_hidden_deal && (
-                <Badge className="bg-accent text-accent-foreground">Hidden Deal</Badge>
-              )}
-            </div>
 
-            <p className="text-xl font-display font-bold text-primary mb-3">
-              ${listing.price.toLocaleString()}/mo
-            </p>
+              <div className="p-5">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display font-semibold text-foreground truncate">{listing.title}</h3>
+                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <MapPin size={14} className="shrink-0" /> <span className="truncate">{listing.address}</span>
+                    </p>
+                  </div>
+                </div>
 
-            <div className="flex gap-4 text-sm text-muted-foreground mb-3">
-              <span className="flex items-center gap-1"><Bed size={14} /> {listing.bedrooms} bed</span>
-              <span className="flex items-center gap-1"><Bath size={14} /> {listing.bathrooms} bath</span>
-              <span className="flex items-center gap-1"><Ruler size={14} /> {listing.sqft} sqft</span>
-            </div>
+                <p className="text-sm text-muted-foreground mb-2">Contact property for pricing</p>
 
-            <div className="flex gap-4 text-sm mb-3">
-              <span>Price: <span className={`font-semibold ${scoreColor(listing.price_score)}`}>{listing.price_score}/10</span></span>
-              <span>Area: <span className={`font-semibold ${scoreColor(listing.neighborhood_score)}`}>{listing.neighborhood_score}/10</span></span>
-            </div>
+                <div className="flex items-center gap-3 text-sm mb-3">
+                  {listing.rating && (
+                    <span className="flex items-center gap-1 text-foreground">
+                      <Star size={14} className="text-yellow-500 fill-yellow-500" />
+                      {listing.rating}
+                      {listing.total_ratings && (
+                        <span className="text-muted-foreground">({listing.total_ratings})</span>
+                      )}
+                    </span>
+                  )}
+                  <a
+                    href={listing.google_maps_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-primary flex items-center gap-1 hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <ExternalLink size={12} /> View on Map
+                  </a>
+                </div>
 
-            <p className="text-xs text-muted-foreground mb-3">{listing.commute_estimate}</p>
-
-            <div className="flex flex-wrap gap-1 mb-4">
-              {listing.highlights?.map((h, j) => (
-                <Badge key={j} variant="secondary" className="text-xs">{h}</Badge>
-              ))}
-            </div>
-
-            <div className="flex gap-2 flex-wrap">
-              <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1 min-w-0">
-                <Heart size={14} className="mr-1 shrink-0" /> <span className="truncate">Save</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1 min-w-0">
-                <Eye size={14} className="mr-1 shrink-0" /> <span className="truncate">Details</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1 min-w-0">
-                <ClipboardList size={14} className="mr-1 shrink-0" /> <span className="truncate">Apply</span>
-              </Button>
-              <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1 min-w-0">
-                <Calendar size={14} className="mr-1 shrink-0" /> <span className="truncate">Tour</span>
-              </Button>
-            </div>
-          </Card>
-        ))}
-      </div>
+                <div className="flex gap-2 flex-wrap">
+                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1 min-w-0">
+                    <Heart size={14} className="mr-1 shrink-0" /> <span className="truncate">Save</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1 min-w-0">
+                    <Eye size={14} className="mr-1 shrink-0" /> <span className="truncate">Details</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1 min-w-0">
+                    <ClipboardList size={14} className="mr-1 shrink-0" /> <span className="truncate">Apply</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1 min-w-0">
+                    <Calendar size={14} className="mr-1 shrink-0" /> <span className="truncate">Tour</span>
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {!loading && listings.length === 0 && (
         <div className="text-center py-16 text-muted-foreground">
           <Search size={48} className="mx-auto mb-4 opacity-30" />
           <p>Try searching for something like:</p>
-          <p className="text-sm mt-1">"Pet friendly 2 bed under $1500 near downtown"</p>
+          <p className="text-sm mt-1">"Apartments in Raleigh NC"</p>
         </div>
       )}
     </AppShell>
