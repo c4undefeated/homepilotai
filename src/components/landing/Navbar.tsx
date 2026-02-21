@@ -17,9 +17,9 @@ const Navbar = () => {
         </Link>
 
         <div className="hidden md:flex items-center gap-8">
-          <a href="#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Features</a>
-          <a href="#pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Pricing</a>
-          <a href="#faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">FAQ</a>
+          <a href="/#features" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Features</a>
+          <Link to="/pricing" className="text-sm text-muted-foreground hover:text-foreground transition-colors">Pricing</Link>
+          <a href="/#faq" className="text-sm text-muted-foreground hover:text-foreground transition-colors">FAQ</a>
         </div>
 
         <div className="hidden md:flex items-center gap-3">
@@ -41,9 +41,9 @@ const Navbar = () => {
 
       {mobileOpen && (
         <div className="md:hidden bg-background border-b border-border px-6 pb-4 space-y-3">
-          <a href="#features" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Features</a>
-          <a href="#pricing" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Pricing</a>
-          <a href="#faq" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>FAQ</a>
+          <a href="/#features" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Features</a>
+          <Link to="/pricing" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>Pricing</Link>
+          <a href="/#faq" className="block text-sm text-muted-foreground" onClick={() => setMobileOpen(false)}>FAQ</a>
           <div className="flex gap-2 pt-2">
             <Link to="/login"><Button variant="ghost" size="sm">Log in</Button></Link>
             <Link to="/signup"><Button variant="hero" size="sm">Get Started</Button></Link>
