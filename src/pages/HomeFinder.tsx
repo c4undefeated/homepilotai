@@ -26,6 +26,8 @@ interface Listing {
   opening_hours: string[] | null;
   photos: string[];
   google_maps_url: string;
+  estimated_rent: string | null;
+  match_score: number | null;
 }
 
 const HomeFinder = () => {
@@ -206,7 +208,13 @@ const HomeFinder = () => {
                   </div>
                 </div>
 
-                <p className="text-sm text-muted-foreground mb-2">Contact property for pricing</p>
+                <p className="text-sm text-muted-foreground mb-2">
+                  {listing.estimated_rent ? (
+                    <span className="font-medium text-foreground">{listing.estimated_rent} <span className="text-xs text-muted-foreground">(est.)</span></span>
+                  ) : (
+                    "Contact property for pricing"
+                  )}
+                </p>
 
                 <div className="flex items-center gap-3 text-sm mb-3">
                   {listing.rating && (
