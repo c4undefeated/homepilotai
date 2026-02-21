@@ -22,9 +22,10 @@ const AskQuestionContent = ({ propertyName, propertyAddress, propertyEmail, onDo
 
   const handleSend = async () => {
     if (!consent || !question.trim()) return;
+    const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(propertyAddress)}`;
     const subject = encodeURIComponent(`Question About ${propertyName}`);
     const body = encodeURIComponent(
-      `Hello ${propertyName} Team,\n\nI have a question about your property listed on LivifyHome.\n\nProperty:\n${propertyName}\n${propertyAddress}\n\nMy Question:\n${question}\n\nThank you.\nSent via LivifyHome`
+      `Hello ${propertyName} Team,\n\nI have a question about your property listed on LivifyHome.\n\nProperty:\n${propertyName}\n${propertyAddress}\nGoogle Maps: ${mapsLink}\n\nMy Question:\n${question}\n\nThank you.\nSent via LivifyHome`
     );
     const email = propertyEmail || "";
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, "_blank");

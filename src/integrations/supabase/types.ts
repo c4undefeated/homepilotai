@@ -312,6 +312,7 @@ export type Database = {
           created_at: string
           id: string
           last_updated: string
+          place_id: string | null
           property_address: string | null
           property_city: string | null
           property_name: string
@@ -327,6 +328,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated?: string
+          place_id?: string | null
           property_address?: string | null
           property_city?: string | null
           property_name: string
@@ -342,6 +344,7 @@ export type Database = {
           created_at?: string
           id?: string
           last_updated?: string
+          place_id?: string | null
           property_address?: string | null
           property_city?: string | null
           property_name?: string
