@@ -116,7 +116,7 @@ async function searchAllKeywordsAndRadii(lat: number, lng: number, googleKey: st
     const batch = tasks.slice(i, i + BATCH_SIZE);
     const batchPromises = batch.map(async ({ keyword, radius }) => {
       try {
-        const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?keyword=${encodeURIComponent(keyword)}&location=${lat},${lng}&radius=${radius}&type=lodging&key=${googleKey}`;
+        const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?keyword=${encodeURIComponent(keyword)}&location=${lat},${lng}&radius=${radius}&key=${googleKey}`;
         return await fetchWithPagination(url, googleKey, 3);
       } catch (err) {
         console.error(`Search error for "${keyword}" r=${radius}:`, err);
@@ -127,7 +127,7 @@ async function searchAllKeywordsAndRadii(lat: number, lng: number, googleKey: st
     const batchResults = await Promise.all(batchPromises);
     for (const places of batchResults) {
       for (const p of places) {
-        if (p.place_id && p.formatted_address) {
+        if (p.place_id && (p.formatted_address || p.vicinity)) {
           allPlaces.set(p.place_id, p);
         }
       }
@@ -163,7 +163,7 @@ function buildListing(detail: any, place: any, googleKey: string) {
   return {
     place_id: place.place_id,
     title: d.name || place.name,
-    address: d.formatted_address || place.formatted_address,
+    address: d.formatted_address || place.formatted_address || place.vicinity || "",
     lat: d.geometry?.location?.lat || place.geometry?.location?.lat,
     lng: d.geometry?.location?.lng || place.geometry?.location?.lng,
     rating: d.rating || place.rating || null,
