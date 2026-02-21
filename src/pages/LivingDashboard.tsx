@@ -1,3 +1,6 @@
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateBanner from "@/components/ProGateBanner";
+import AppShell from "@/components/layout/AppShell";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +14,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, DollarSign, Zap, Droplets, Wifi, Flame, Trash2, Users } from "lucide-react";
-import AppShell from "@/components/layout/AppShell";
 import type { Tables } from "@/integrations/supabase/types";
 
 type RentPayment = Tables<"rent_payments">;
@@ -25,6 +27,7 @@ const billIcons: Record<string, any> = {
 const LivingDashboard = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPro } = useSubscription();
   const [rent, setRent] = useState<RentPayment[]>([]);
   const [bills, setBills] = useState<Bill[]>([]);
   const [roommates, setRoommates] = useState<Roommate[]>([]);
@@ -49,15 +52,24 @@ const LivingDashboard = () => {
 
   useEffect(() => { fetchAll(); }, [user]);
 
+  if (!isPro) {
+    return (
+      <AppShell>
+        <div className="mb-6">
+          <h1 className="text-2xl font-display font-bold text-foreground">Living Dashboard</h1>
+          <p className="text-muted-foreground mt-1">Manage rent, bills, and roommate splits</p>
+        </div>
+        <ProGateBanner message="Pro feature — upgrade to track rent payments, manage bills, and split costs with roommates." />
+      </AppShell>
+    );
+  }
+
   const addRent = async () => {
     if (!user || !rentForm.amount || !rentForm.month) return;
     await supabase.from("rent_payments").insert({
-      user_id: user.id, amount: Number(rentForm.amount),
-      month: rentForm.month + "-01",
+      user_id: user.id, amount: Number(rentForm.amount), month: rentForm.month + "-01",
     });
-    setRentForm({ amount: "", month: "" });
-    setRentOpen(false);
-    fetchAll();
+    setRentForm({ amount: "", month: "" }); setRentOpen(false); fetchAll();
   };
 
   const toggleRentPaid = async (id: string, paid: boolean) => {
@@ -71,9 +83,7 @@ const LivingDashboard = () => {
       user_id: user.id, name: billForm.name, type: billForm.type,
       amount: Number(billForm.amount), month: billForm.month + "-01",
     });
-    setBillForm({ name: "", type: "electric", amount: "", month: "" });
-    setBillOpen(false);
-    fetchAll();
+    setBillForm({ name: "", type: "electric", amount: "", month: "" }); setBillOpen(false); fetchAll();
   };
 
   const toggleBillPaid = async (id: string, paid: boolean) => {
@@ -87,12 +97,9 @@ const LivingDashboard = () => {
       user_id: user.id, name: rmForm.name, email: rmForm.email || null,
       share_percentage: Number(rmForm.share),
     });
-    setRmForm({ name: "", email: "", share: "50" });
-    setRmOpen(false);
-    fetchAll();
+    setRmForm({ name: "", email: "", share: "50" }); setRmOpen(false); fetchAll();
   };
 
-  const totalRent = rent.reduce((s, r) => s + Number(r.amount), 0);
   const totalBills = bills.reduce((s, b) => s + Number(b.amount), 0);
 
   return (

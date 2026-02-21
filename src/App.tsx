@@ -23,6 +23,7 @@ import Favorites from "./pages/Favorites";
 import Compare from "./pages/Compare";
 import Onboarding from "./pages/Onboarding";
 import Settings from "./pages/Settings";
+import BillingUpgrade from "./pages/BillingUpgrade";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -90,6 +91,7 @@ const App = () => (
             <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
             <Route path="/compare" element={<ProtectedRoute><Compare /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+            <Route path="/billing/upgrade" element={<ProtectedRoute><BillingUpgrade /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>

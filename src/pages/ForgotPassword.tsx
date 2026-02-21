@@ -32,9 +32,9 @@ const ForgotPassword = () => {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-display font-bold text-sm">HP</span>
+              <span className="text-primary-foreground font-display font-bold text-sm">LH</span>
             </div>
-            <span className="font-display font-bold text-lg text-foreground">HomePilot</span>
+            <span className="font-display font-bold text-lg text-foreground">LivifyHome</span>
           </Link>
           <h1 className="text-2xl font-display font-bold text-foreground">Reset password</h1>
           <p className="text-sm text-muted-foreground mt-1">We'll send you a reset link</p>
@@ -53,15 +53,7 @@ const ForgotPassword = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                required
-                className="mt-1.5"
-              />
+              <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required className="mt-1.5" />
             </div>
             <Button type="submit" variant="hero" className="w-full" disabled={loading}>
               {loading ? "Sending..." : "Send reset link"}

@@ -1,3 +1,5 @@
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateBanner from "@/components/ProGateBanner";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -20,6 +22,7 @@ const categoryLabels: Record<string, string> = {
 const MovingPlanner = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPro } = useSubscription();
   const [tasks, setTasks] = useState<MovingTask[]>([]);
   const [loading, setLoading] = useState(false);
   const [moveDate, setMoveDate] = useState("");
@@ -34,6 +37,20 @@ const MovingPlanner = () => {
 
   useEffect(() => { fetchTasks(); }, [user]);
 
+  if (!isPro) {
+    return (
+      <AppShell>
+        <div className="mb-6">
+          <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
+            <Truck className="text-primary" size={24} /> Moving Planner
+          </h1>
+          <p className="text-muted-foreground mt-1">AI-powered moving checklist & cost estimator</p>
+        </div>
+        <ProGateBanner message="Pro feature — upgrade to access your AI-powered moving checklist and cost estimator." />
+      </AppShell>
+    );
+  }
+
   const generateChecklist = async () => {
     if (!moveDate) { toast({ title: "Please set a move date" }); return; }
     setLoading(true);
@@ -44,7 +61,6 @@ const MovingPlanner = () => {
       if (error) throw error;
       if (data?.estimated_cost) setEstimatedCost(data.estimated_cost);
 
-      // Save tasks to DB
       if (user && data?.tasks?.length) {
         const inserts = data.tasks.map((t: any, i: number) => ({
           user_id: user.id, title: t.title, category: t.category, sort_order: i,

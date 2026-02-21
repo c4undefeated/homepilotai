@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -5,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Heart, ClipboardList, Calendar, MapPin, Bed, Bath, Ruler, ArrowLeft, Star, Shield, Car, TreePine, Wifi, Dog, Building } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateModal from "@/components/ProGateModal";
+import { Heart, ClipboardList, Calendar, MapPin, Bed, Bath, Ruler, ArrowLeft, Star, Shield, Car, TreePine, Building } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
@@ -45,6 +48,8 @@ const PropertyDetails = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPro } = useSubscription();
+  const [showProModal, setShowProModal] = useState(false);
   const listing = location.state?.listing as Listing | undefined;
 
   if (!listing) {
@@ -71,6 +76,7 @@ const PropertyDetails = () => {
   };
 
   const addToApplications = async () => {
+    if (!isPro) { setShowProModal(true); return; }
     if (!user) return;
     const { error } = await supabase.from("applications").insert({
       user_id: user.id, home_title: listing.title, address: listing.address, price: listing.price,
@@ -83,6 +89,7 @@ const PropertyDetails = () => {
   };
 
   const planTour = () => {
+    if (!isPro) { setShowProModal(true); return; }
     navigate("/applications", { state: { scheduleTour: listing } });
   };
 
@@ -98,11 +105,12 @@ const PropertyDetails = () => {
 
   return (
     <AppShell>
+      <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground mb-4 text-sm">
         <ArrowLeft size={16} /> Back to results
       </button>
 
-      {/* Header */}
       <div className="mb-6">
         <div className="flex items-start justify-between">
           <div>
@@ -125,7 +133,6 @@ const PropertyDetails = () => {
         </div>
       </div>
 
-      {/* Photo Gallery Placeholder */}
       <Card className="p-0 mb-6 overflow-hidden">
         <div className="grid grid-cols-3 gap-0.5">
           <div className="col-span-2 row-span-2 bg-muted h-48 flex items-center justify-center">
@@ -140,7 +147,6 @@ const PropertyDetails = () => {
         </div>
       </Card>
 
-      {/* AI Summary */}
       <Card className="p-5 mb-4">
         <h2 className="font-display font-semibold text-foreground mb-3">AI Property Summary</h2>
         <div className="space-y-2 text-sm text-muted-foreground">
@@ -151,7 +157,6 @@ const PropertyDetails = () => {
         </div>
       </Card>
 
-      {/* Price Insights */}
       <Card className="p-5 mb-4">
         <h2 className="font-display font-semibold text-foreground mb-4">Price Insights</h2>
         <div className="space-y-4">
@@ -162,7 +167,6 @@ const PropertyDetails = () => {
         </div>
       </Card>
 
-      {/* Lifestyle Tags */}
       <Card className="p-5 mb-6">
         <h2 className="font-display font-semibold text-foreground mb-3">Lifestyle Tags</h2>
         <div className="flex flex-wrap gap-2">
@@ -172,7 +176,6 @@ const PropertyDetails = () => {
         </div>
       </Card>
 
-      {/* Sticky Bottom Actions */}
       <div className="sticky bottom-16 md:bottom-0 bg-background/90 backdrop-blur-lg border-t border-border p-4 -mx-6 mt-4">
         <div className="flex gap-2 max-w-4xl mx-auto">
           <Button onClick={saveHome} variant="outline" className="flex-1 rounded-full">

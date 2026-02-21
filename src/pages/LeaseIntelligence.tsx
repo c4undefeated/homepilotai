@@ -1,3 +1,5 @@
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateBanner from "@/components/ProGateBanner";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
@@ -16,6 +18,7 @@ type Lease = Tables<"leases">;
 const LeaseIntelligence = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPro } = useSubscription();
   const [leases, setLeases] = useState<Lease[]>([]);
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({
@@ -31,6 +34,20 @@ const LeaseIntelligence = () => {
 
   useEffect(() => { fetchLeases(); }, [user]);
 
+  if (!isPro) {
+    return (
+      <AppShell>
+        <div className="mb-6">
+          <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
+            <FileText className="text-primary" size={24} /> Lease Intelligence
+          </h1>
+          <p className="text-muted-foreground mt-1">Track leases and renewal deadlines</p>
+        </div>
+        <ProGateBanner message="Pro feature — upgrade to track leases, get renewal alerts, and manage landlord contacts." />
+      </AppShell>
+    );
+  }
+
   const addLease = async () => {
     if (!user || !form.address || !form.monthly_rent || !form.start_date || !form.end_date) return;
     await supabase.from("leases").insert({
@@ -40,8 +57,7 @@ const LeaseIntelligence = () => {
       landlord_phone: form.landlord_phone || null,
     });
     setForm({ address: "", monthly_rent: "", start_date: "", end_date: "", landlord_name: "", landlord_email: "", landlord_phone: "" });
-    setOpen(false);
-    fetchLeases();
+    setOpen(false); fetchLeases();
     toast({ title: "Lease added" });
   };
 

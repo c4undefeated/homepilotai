@@ -25,7 +25,7 @@ const Signup = () => {
     setLoading(true);
     try {
       await signUp(email, password, displayName);
-      toast.success("Account created! Welcome to HomePilot.");
+      toast.success("Account created! Welcome to LivifyHome.");
       navigate("/dashboard");
     } catch (err: any) {
       toast.error(err.message || "Failed to create account");
@@ -40,9 +40,9 @@ const Signup = () => {
         <div className="text-center mb-8">
           <Link to="/" className="inline-flex items-center gap-2 mb-6">
             <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-display font-bold text-sm">HP</span>
+              <span className="text-primary-foreground font-display font-bold text-sm">LH</span>
             </div>
-            <span className="font-display font-bold text-lg text-foreground">HomePilot</span>
+            <span className="font-display font-bold text-lg text-foreground">LivifyHome</span>
           </Link>
           <h1 className="text-2xl font-display font-bold text-foreground">Create your account</h1>
           <p className="text-sm text-muted-foreground mt-1">Start your smarter renting journey</p>
@@ -51,43 +51,17 @@ const Signup = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <Label htmlFor="name">Display name</Label>
-            <Input
-              id="name"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your name"
-              className="mt-1.5"
-            />
+            <Input id="name" type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="Your name" className="mt-1.5" />
           </div>
           <div>
             <Label htmlFor="email">Email</Label>
-            <Input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-              className="mt-1.5"
-            />
+            <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" required className="mt-1.5" />
           </div>
           <div>
             <Label htmlFor="password">Password</Label>
             <div className="relative mt-1.5">
-              <Input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Min. 6 characters"
-                required
-              />
-              <button
-                type="button"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-                onClick={() => setShowPassword(!showPassword)}
-              >
+              <Input id="password" type={showPassword ? "text" : "password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Min. 6 characters" required />
+              <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" onClick={() => setShowPassword(!showPassword)}>
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>

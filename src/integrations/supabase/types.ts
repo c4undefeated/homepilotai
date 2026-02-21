@@ -187,8 +187,13 @@ export type Database = {
           journey_stage: string | null
           lifestyle_preferences: string[] | null
           onboarding_completed: boolean
+          paddle_customer_id: string | null
+          paddle_subscription_id: string | null
           preferred_location: string | null
           property_type_preferences: string[] | null
+          subscription_plan: string
+          subscription_renewal_date: string | null
+          subscription_status: string
           updated_at: string
           user_id: string
         }
@@ -202,8 +207,13 @@ export type Database = {
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           preferred_location?: string | null
           property_type_preferences?: string[] | null
+          subscription_plan?: string
+          subscription_renewal_date?: string | null
+          subscription_status?: string
           updated_at?: string
           user_id: string
         }
@@ -217,8 +227,13 @@ export type Database = {
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
+          paddle_customer_id?: string | null
+          paddle_subscription_id?: string | null
           preferred_location?: string | null
           property_type_preferences?: string[] | null
+          subscription_plan?: string
+          subscription_renewal_date?: string | null
+          subscription_status?: string
           updated_at?: string
           user_id?: string
         }

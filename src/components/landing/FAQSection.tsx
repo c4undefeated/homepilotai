@@ -3,12 +3,12 @@ import { motion } from "framer-motion";
 
 const faqs = [
   {
-    q: "How does HomePilot find homes?",
+    q: "How does LivifyHome find homes?",
     a: "Just describe what you're looking for in plain English — like \"2 bed under $1500 near downtown\" — and our AI scans listings across major platforms, scores neighborhoods, estimates commutes, and flags hidden deals.",
   },
   {
-    q: "Is HomePilot really free?",
-    a: "Yes! Home search, application tracking, and basic dashboard features are completely free. Pro features like bill splitting, lease alerts, and the moving planner are $6/month.",
+    q: "Is LivifyHome really free?",
+    a: "Yes! Home search, property details, favorites, and comparison features are completely free. Pro features like applications pipeline, bill splitting, lease alerts, and the moving planner are $6/month.",
   },
   {
     q: "Can I split bills with roommates?",
@@ -19,8 +19,8 @@ const faqs = [
     a: "Enter your lease dates and we'll remind you at 90, 60, and 30 days before renewal. We also compare your rent to similar units so you can negotiate smarter.",
   },
   {
-    q: "Does HomePilot work on mobile?",
-    a: "HomePilot is a Progressive Web App. Add it to your home screen and it works just like a native app — fast, offline-capable, and always up to date.",
+    q: "Does LivifyHome work on mobile?",
+    a: "LivifyHome is a Progressive Web App. Add it to your home screen and it works just like a native app — fast, offline-capable, and always up to date.",
   },
   {
     q: "Is my data secure?",
