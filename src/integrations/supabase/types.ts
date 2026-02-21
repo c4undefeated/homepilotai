@@ -179,28 +179,46 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          beds_preference: string | null
+          budget_max: number | null
           created_at: string
           display_name: string | null
           id: string
           journey_stage: string | null
+          lifestyle_preferences: string[] | null
+          onboarding_completed: boolean
+          preferred_location: string | null
+          property_type_preferences: string[] | null
           updated_at: string
           user_id: string
         }
         Insert: {
           avatar_url?: string | null
+          beds_preference?: string | null
+          budget_max?: number | null
           created_at?: string
           display_name?: string | null
           id?: string
           journey_stage?: string | null
+          lifestyle_preferences?: string[] | null
+          onboarding_completed?: boolean
+          preferred_location?: string | null
+          property_type_preferences?: string[] | null
           updated_at?: string
           user_id: string
         }
         Update: {
           avatar_url?: string | null
+          beds_preference?: string | null
+          budget_max?: number | null
           created_at?: string
           display_name?: string | null
           id?: string
           journey_stage?: string | null
+          lifestyle_preferences?: string[] | null
+          onboarding_completed?: boolean
+          preferred_location?: string | null
+          property_type_preferences?: string[] | null
           updated_at?: string
           user_id?: string
         }
