@@ -16,13 +16,15 @@ import type { Tables } from "@/integrations/supabase/types";
 
 type Application = Tables<"applications">;
 
-const statuses = ["saved", "tour_scheduled", "applied", "approved", "rejected", "signed_lease"] as const;
+const statuses = ["saved", "contacted", "tour_requested", "tour_scheduled", "applied", "approved", "rejected", "signed_lease"] as const;
 const statusLabels: Record<string, string> = {
-  saved: "Saved", applied: "Applied", tour_scheduled: "Tour Scheduled",
+  saved: "Saved", contacted: "Contacted", tour_requested: "Tour Requested",
+  applied: "Applied", tour_scheduled: "Tour Scheduled",
   approved: "Approved", rejected: "Rejected", signed_lease: "Signed Lease 🎉"
 };
 const statusColors: Record<string, string> = {
-  saved: "bg-muted text-muted-foreground", applied: "bg-primary/10 text-primary",
+  saved: "bg-muted text-muted-foreground", contacted: "bg-blue-100 text-blue-800",
+  tour_requested: "bg-purple-100 text-purple-800", applied: "bg-primary/10 text-primary",
   tour_scheduled: "bg-yellow-100 text-yellow-800", approved: "bg-accent/10 text-accent",
   rejected: "bg-destructive/10 text-destructive", signed_lease: "bg-accent text-accent-foreground"
 };

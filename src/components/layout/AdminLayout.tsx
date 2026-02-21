@@ -1,10 +1,11 @@
 import { ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { LayoutDashboard, Users, HeadsetIcon, Crown, Activity, ArrowLeft } from "lucide-react";
+import { LayoutDashboard, Users, HeadsetIcon, Crown, Activity, ArrowLeft, MessageSquare } from "lucide-react";
 
 const adminNav = [
   { icon: LayoutDashboard, label: "Overview", path: "/admin" },
   { icon: Users, label: "Users", path: "/admin/users" },
+  { icon: MessageSquare, label: "Inquiries", path: "/admin/inquiries" },
   { icon: HeadsetIcon, label: "Support Team", path: "/admin/support" },
   { icon: Crown, label: "Subscriptions", path: "/admin/subscriptions" },
   { icon: Activity, label: "Activity Logs", path: "/admin/activity" },
