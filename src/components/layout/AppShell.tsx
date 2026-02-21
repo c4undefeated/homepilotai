@@ -1,7 +1,7 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield, Heart } from "lucide-react";
+import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield, Heart, Settings } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -33,9 +33,10 @@ const AppShell = ({ children }: { children: ReactNode }) => {
     navigate("/");
   };
 
+  const dynamicItems = [...navItems, { icon: Settings, label: "Settings", path: "/settings" }];
   const allNavItems = isAdmin
-    ? [...navItems, { icon: Shield, label: "Admin", path: "/admin" }]
-    : navItems;
+    ? [...dynamicItems, { icon: Shield, label: "Admin", path: "/admin" }]
+    : dynamicItems;
 
   return (
     <div className="min-h-screen bg-background">

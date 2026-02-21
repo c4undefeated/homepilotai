@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,16 +28,58 @@ const HomeFinder = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const [query, setQuery] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const handleSearch = async () => {
-    if (!query.trim()) return;
+  // Auto-search from onboarding
+  useEffect(() => {
+    const autoSearch = (location.state as any)?.autoSearch;
+    if (autoSearch && typeof autoSearch === "string") {
+      setQuery(autoSearch);
+      // Clear state so it doesn't re-trigger
+      window.history.replaceState({}, document.title);
+      handleSearchWithQuery(autoSearch);
+    }
+  }, []);
+
+  const enrichQuery = async (rawQuery: string): Promise<string> => {
+    if (!user) return rawQuery;
+    try {
+      const { data } = await supabase
+        .from("profiles")
+        .select("preferred_location, budget_max, beds_preference, lifestyle_preferences")
+        .eq("user_id", user.id)
+        .single();
+      if (!data || !data.preferred_location) return rawQuery;
+      // Only append if user typed something short/generic
+      const isGeneric = rawQuery.split(" ").length <= 5;
+      if (!isGeneric) return rawQuery;
+      const parts: string[] = [rawQuery];
+      if (data.preferred_location && !rawQuery.toLowerCase().includes(data.preferred_location.toLowerCase())) {
+        parts.push(`in ${data.preferred_location}`);
+      }
+      if (data.budget_max && !rawQuery.match(/\$\d/)) {
+        parts.push(`under $${data.budget_max}`);
+      }
+      if (data.beds_preference && !rawQuery.match(/bed|studio/i)) {
+        parts.push(data.beds_preference);
+      }
+      if (data.lifestyle_preferences?.length && data.lifestyle_preferences.length <= 3) {
+        parts.push(data.lifestyle_preferences.join(", "));
+      }
+      return parts.join(", ");
+    } catch {
+      return rawQuery;
+    }
+  };
+
+  const handleSearchWithQuery = async (searchQuery: string) => {
     setLoading(true);
     try {
       const { data, error } = await supabase.functions.invoke("home-search", {
-        body: { query },
+        body: { query: searchQuery },
       });
       if (error) throw error;
       setListings(data?.listings || []);
@@ -46,6 +88,12 @@ const HomeFinder = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSearch = async () => {
+    if (!query.trim()) return;
+    const enriched = await enrichQuery(query);
+    handleSearchWithQuery(enriched);
   };
 
   const saveHome = async (listing: Listing) => {
