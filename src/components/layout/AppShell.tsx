@@ -44,9 +44,9 @@ const AppShell = ({ children }: { children: ReactNode }) => {
         <div className="container flex items-center justify-between h-14">
           <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
             <div className="w-7 h-7 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-display font-bold text-xs">HP</span>
+              <span className="text-primary-foreground font-display font-bold text-xs">LH</span>
             </div>
-            <span className="font-display font-bold text-foreground hidden sm:block">HomePilot</span>
+            <span className="font-display font-bold text-foreground hidden sm:block">LivifyHome</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="text-sm text-muted-foreground hidden sm:block">{user?.email}</span>

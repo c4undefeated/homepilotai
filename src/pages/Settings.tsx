@@ -7,7 +7,9 @@ import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { Settings as SettingsIcon, Save, Loader2 } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Settings as SettingsIcon, Save, Loader2, CreditCard, Crown } from "lucide-react";
+import { Link } from "react-router-dom";
 import AppShell from "@/components/layout/AppShell";
 
 const BED_OPTIONS = ["Studio", "1 Bedroom", "2 Bedrooms", "3 Bedrooms", "4+ Bedrooms"];
@@ -21,6 +23,7 @@ const LIFESTYLE_OPTIONS = [
 const Settings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { plan, status, renewalDate, isPro } = useSubscription();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -93,9 +96,62 @@ const Settings = () => {
         <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
           <SettingsIcon className="text-primary" size={24} /> Settings
         </h1>
-        <p className="text-muted-foreground mt-1">Manage your home search preferences</p>
+        <p className="text-muted-foreground mt-1">Manage your preferences and billing</p>
       </div>
 
+      {/* Billing Section */}
+      <Card className="p-5 mb-6">
+        <h2 className="font-display font-semibold text-foreground mb-4 flex items-center gap-2">
+          <CreditCard size={18} className="text-primary" /> Billing
+        </h2>
+
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="text-sm text-muted-foreground">Current Plan</p>
+            <p className="font-display font-bold text-foreground text-lg flex items-center gap-2">
+              {isPro ? (
+                <>
+                  <Crown size={18} className="text-primary" /> LivifyHome Pro
+                </>
+              ) : (
+                "Free"
+              )}
+            </p>
+          </div>
+          <Badge className={isPro ? "bg-accent/10 text-accent" : "bg-muted text-muted-foreground"}>
+            {isPro ? "Active" : status === "canceled" ? "Canceled" : "Free"}
+          </Badge>
+        </div>
+
+        {renewalDate && (
+          <p className="text-sm text-muted-foreground mb-4">
+            Renewal date: <span className="text-foreground font-medium">{new Date(renewalDate).toLocaleDateString()}</span>
+          </p>
+        )}
+
+        {!isPro ? (
+          <Link to="/billing/upgrade">
+            <Button className="bg-gradient-primary text-primary-foreground rounded-xl font-semibold">
+              <Crown size={16} className="mr-2" /> Upgrade to Pro — $6/mo
+            </Button>
+          </Link>
+        ) : (
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" disabled className="rounded-xl">
+              Manage Subscription
+            </Button>
+            <Button variant="outline" size="sm" disabled className="rounded-xl text-destructive">
+              Cancel
+            </Button>
+          </div>
+        )}
+
+        {isPro && (
+          <p className="text-xs text-muted-foreground mt-2">Subscription management coming soon.</p>
+        )}
+      </Card>
+
+      {/* Preferences Section */}
       <Card className="p-5 mb-6">
         <h2 className="font-display font-semibold text-foreground mb-4">Home Search Preferences</h2>
 

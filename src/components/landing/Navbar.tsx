@@ -11,9 +11,9 @@ const Navbar = () => {
       <div className="container flex items-center justify-between h-16">
         <Link to="/" className="flex items-center gap-2">
           <div className="w-8 h-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-display font-bold text-sm">HP</span>
+            <span className="text-primary-foreground font-display font-bold text-sm">LH</span>
           </div>
-          <span className="font-display font-bold text-lg text-foreground">HomePilot</span>
+          <span className="font-display font-bold text-lg text-foreground">LivifyHome</span>
         </Link>
 
         <div className="hidden md:flex items-center gap-8">

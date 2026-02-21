@@ -7,7 +7,6 @@ import dashboardPreview from "@/assets/dashboard-preview.png";
 const HeroSection = () => {
   return (
     <section className="relative pt-32 pb-20 md:pt-40 md:pb-32 bg-gradient-hero overflow-hidden">
-      {/* Decorative blobs */}
       <div className="absolute top-20 left-1/4 w-72 h-72 bg-primary/10 rounded-full blur-3xl" />
       <div className="absolute bottom-10 right-1/4 w-96 h-96 bg-accent/10 rounded-full blur-3xl" />
 
@@ -29,7 +28,7 @@ const HeroSection = () => {
           </h1>
 
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto mb-10">
-            HomePilot helps renters discover the best homes, manage rent and bills, and plan moves effortlessly.
+            LivifyHome helps renters discover the best homes, manage rent and bills, and plan moves effortlessly.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -56,7 +55,7 @@ const HeroSection = () => {
           <div className="rounded-2xl bg-card shadow-card-hover border border-border p-2 overflow-hidden">
             <img
               src={dashboardPreview}
-              alt="HomePilot AI Dashboard showing apartment listings, map view, and bill tracking"
+              alt="LivifyHome AI Dashboard showing apartment listings, map view, and bill tracking"
               className="rounded-xl w-full"
               loading="lazy"
             />

@@ -7,7 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar, BarChart3 } from "lucide-react";
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateModal from "@/components/ProGateModal";
+import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
@@ -29,16 +31,16 @@ const HomeFinder = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
+  const { isPro } = useSubscription();
   const [query, setQuery] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showProModal, setShowProModal] = useState(false);
 
-  // Auto-search from onboarding
   useEffect(() => {
     const autoSearch = (location.state as any)?.autoSearch;
     if (autoSearch && typeof autoSearch === "string") {
       setQuery(autoSearch);
-      // Clear state so it doesn't re-trigger
       window.history.replaceState({}, document.title);
       handleSearchWithQuery(autoSearch);
     }
@@ -53,7 +55,6 @@ const HomeFinder = () => {
         .eq("user_id", user.id)
         .single();
       if (!data || !data.preferred_location) return rawQuery;
-      // Only append if user typed something short/generic
       const isGeneric = rawQuery.split(" ").length <= 5;
       if (!isGeneric) return rawQuery;
       const parts: string[] = [rawQuery];
@@ -109,6 +110,7 @@ const HomeFinder = () => {
   };
 
   const addToApplications = async (listing: Listing) => {
+    if (!isPro) { setShowProModal(true); return; }
     if (!user) return;
     const { error } = await supabase.from("applications").insert({
       user_id: user.id, home_title: listing.title, address: listing.address, price: listing.price,
@@ -122,6 +124,7 @@ const HomeFinder = () => {
   };
 
   const planTour = (listing: Listing) => {
+    if (!isPro) { setShowProModal(true); return; }
     navigate("/applications", { state: { scheduleTour: listing } });
   };
 
@@ -133,6 +136,8 @@ const HomeFinder = () => {
 
   return (
     <AppShell>
+      <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+
       <div className="mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
           <Sparkles className="text-primary" size={24} /> AI Home Finder
@@ -198,7 +203,6 @@ const HomeFinder = () => {
               ))}
             </div>
 
-            {/* Action Row */}
             <div className="flex gap-2 flex-wrap">
               <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1 min-w-0">
                 <Heart size={14} className="mr-1 shrink-0" /> <span className="truncate">Save</span>

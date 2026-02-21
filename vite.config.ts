@@ -30,9 +30,9 @@ export default defineConfig(({ mode }) => ({
         ],
       },
       manifest: {
-        name: "HomePilot AI",
-        short_name: "HomePilot",
-        description: "AI renter lifecycle assistant",
+        name: "LivifyHome",
+        short_name: "LivifyHome",
+        description: "Find, move, and live smarter.",
         theme_color: "#6C63FF",
         background_color: "#F8FAFC",
         display: "standalone",
