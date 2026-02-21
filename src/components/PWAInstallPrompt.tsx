@@ -69,7 +69,7 @@ const PWAInstallPrompt = () => {
                 <Download size={20} className="text-primary-foreground" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-display font-semibold text-foreground text-sm">Install HomePilot AI</p>
+                <p className="font-display font-semibold text-foreground text-sm">Install LivifyHome</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
                   Add to your home screen for the best experience — fast, full-screen, and works offline.
                 </p>
