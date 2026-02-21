@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Heart, Star, MapPin, Bed, Bath, Ruler, Sparkles, Loader2 } from "lucide-react";
+import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar, BarChart3 } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
@@ -26,6 +27,7 @@ interface Listing {
 const HomeFinder = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
@@ -49,22 +51,30 @@ const HomeFinder = () => {
   const saveHome = async (listing: Listing) => {
     if (!user) return;
     const { error } = await supabase.from("saved_homes").insert({
-      user_id: user.id,
-      title: listing.title,
-      address: listing.address,
-      price: listing.price,
-      bedrooms: listing.bedrooms,
-      bathrooms: listing.bathrooms,
-      sqft: listing.sqft,
-      price_score: listing.price_score,
-      neighborhood_score: listing.neighborhood_score,
-      is_hidden_deal: listing.is_hidden_deal,
+      user_id: user.id, title: listing.title, address: listing.address,
+      price: listing.price, bedrooms: listing.bedrooms, bathrooms: listing.bathrooms,
+      sqft: listing.sqft, price_score: listing.price_score,
+      neighborhood_score: listing.neighborhood_score, is_hidden_deal: listing.is_hidden_deal,
     });
-    if (error) {
-      toast({ title: "Error saving", description: error.message, variant: "destructive" });
-    } else {
-      toast({ title: "Saved!", description: `${listing.title} added to favorites` });
-    }
+    if (error) toast({ title: "Error saving", description: error.message, variant: "destructive" });
+    else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
+  };
+
+  const addToApplications = async (listing: Listing) => {
+    if (!user) return;
+    const { error } = await supabase.from("applications").insert({
+      user_id: user.id, home_title: listing.title, address: listing.address, price: listing.price,
+    });
+    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+    else toast({ title: "Added!", description: "Property added to applications" });
+  };
+
+  const viewDetails = (listing: Listing) => {
+    navigate("/property-details", { state: { listing } });
+  };
+
+  const planTour = (listing: Listing) => {
+    navigate("/applications", { state: { scheduleTour: listing } });
   };
 
   const scoreColor = (score: number) => {
@@ -140,9 +150,21 @@ const HomeFinder = () => {
               ))}
             </div>
 
-            <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="w-full">
-              <Heart size={14} className="mr-1" /> Save to Favorites
-            </Button>
+            {/* Action Row */}
+            <div className="flex gap-2 flex-wrap">
+              <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1 min-w-0">
+                <Heart size={14} className="mr-1 shrink-0" /> <span className="truncate">Save</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1 min-w-0">
+                <Eye size={14} className="mr-1 shrink-0" /> <span className="truncate">Details</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1 min-w-0">
+                <ClipboardList size={14} className="mr-1 shrink-0" /> <span className="truncate">Apply</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1 min-w-0">
+                <Calendar size={14} className="mr-1 shrink-0" /> <span className="truncate">Tour</span>
+              </Button>
+            </div>
           </Card>
         ))}
       </div>

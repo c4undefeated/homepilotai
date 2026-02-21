@@ -25,6 +25,8 @@ export type Database = {
           price: number | null
           status: Database["public"]["Enums"]["application_status"]
           tour_date: string | null
+          tour_notes: string | null
+          tour_reminder: boolean | null
           updated_at: string
           user_id: string
         }
@@ -38,6 +40,8 @@ export type Database = {
           price?: number | null
           status?: Database["public"]["Enums"]["application_status"]
           tour_date?: string | null
+          tour_notes?: string | null
+          tour_reminder?: boolean | null
           updated_at?: string
           user_id: string
         }
@@ -51,6 +55,8 @@ export type Database = {
           price?: number | null
           status?: Database["public"]["Enums"]["application_status"]
           tour_date?: string | null
+          tour_notes?: string | null
+          tour_reminder?: boolean | null
           updated_at?: string
           user_id?: string
         }
@@ -176,6 +182,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          journey_stage: string | null
           updated_at: string
           user_id: string
         }
@@ -184,6 +191,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          journey_stage?: string | null
           updated_at?: string
           user_id: string
         }
@@ -192,6 +200,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          journey_stage?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -262,6 +271,8 @@ export type Database = {
           address: string | null
           bathrooms: number | null
           bedrooms: number | null
+          compare_selected: boolean | null
+          cons: string[] | null
           created_at: string
           id: string
           image_url: string | null
@@ -269,8 +280,11 @@ export type Database = {
           listing_url: string | null
           neighborhood_score: number | null
           notes: string | null
+          personal_notes: string | null
           price: number | null
           price_score: number | null
+          pros: string[] | null
+          rating: number | null
           sqft: number | null
           title: string
           user_id: string
@@ -279,6 +293,8 @@ export type Database = {
           address?: string | null
           bathrooms?: number | null
           bedrooms?: number | null
+          compare_selected?: boolean | null
+          cons?: string[] | null
           created_at?: string
           id?: string
           image_url?: string | null
@@ -286,8 +302,11 @@ export type Database = {
           listing_url?: string | null
           neighborhood_score?: number | null
           notes?: string | null
+          personal_notes?: string | null
           price?: number | null
           price_score?: number | null
+          pros?: string[] | null
+          rating?: number | null
           sqft?: number | null
           title: string
           user_id: string
@@ -296,6 +315,8 @@ export type Database = {
           address?: string | null
           bathrooms?: number | null
           bedrooms?: number | null
+          compare_selected?: boolean | null
+          cons?: string[] | null
           created_at?: string
           id?: string
           image_url?: string | null
@@ -303,8 +324,11 @@ export type Database = {
           listing_url?: string | null
           neighborhood_score?: number | null
           notes?: string | null
+          personal_notes?: string | null
           price?: number | null
           price_score?: number | null
+          pros?: string[] | null
+          rating?: number | null
           sqft?: number | null
           title?: string
           user_id?: string
@@ -350,6 +374,7 @@ export type Database = {
         | "tour_scheduled"
         | "approved"
         | "rejected"
+        | "signed_lease"
       bill_type: "electric" | "water" | "internet" | "gas" | "trash" | "other"
     }
     CompositeTypes: {
@@ -485,6 +510,7 @@ export const Constants = {
         "tour_scheduled",
         "approved",
         "rejected",
+        "signed_lease",
       ],
       bill_type: ["electric", "water", "internet", "gas", "trash", "other"],
     },

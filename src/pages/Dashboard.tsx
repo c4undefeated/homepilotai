@@ -1,15 +1,70 @@
+import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { Home, ClipboardList, Truck, LayoutDashboard, Bell, Search, FileText } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Home, ClipboardList, Truck, LayoutDashboard, Search, FileText, Heart, CheckCircle2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import AppShell from "@/components/layout/AppShell";
+
+const journeySteps = [
+  { key: "search", label: "Search", icon: Search },
+  { key: "tour", label: "Tour", icon: Home },
+  { key: "apply", label: "Apply", icon: ClipboardList },
+  { key: "approved", label: "Approved", icon: CheckCircle2 },
+  { key: "move", label: "Move", icon: Truck },
+  { key: "living", label: "Living", icon: LayoutDashboard },
+];
 
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [stats, setStats] = useState({ savedHomes: 0, applications: 0, tours: 0, approved: 0, movingTasks: 0, movingDone: 0 });
+  const [journeyStage, setJourneyStage] = useState(0);
+
+  useEffect(() => {
+    if (!user) return;
+    const load = async () => {
+      const [homes, apps, tasks] = await Promise.all([
+        supabase.from("saved_homes").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+        supabase.from("applications").select("*").eq("user_id", user.id),
+        supabase.from("moving_tasks").select("id, is_completed", { count: "exact" }).eq("user_id", user.id),
+      ]);
+
+      const appData = apps.data || [];
+      const hasTour = appData.some(a => a.status === "tour_scheduled");
+      const hasApplied = appData.some(a => a.status === "applied");
+      const hasApproved = appData.some(a => a.status === "approved" || a.status === "signed_lease");
+      const taskData = tasks.data || [];
+      const hasTasks = taskData.length > 0;
+      const allDone = hasTasks && taskData.every(t => t.is_completed);
+
+      let stage = 0;
+      if ((homes.count || 0) > 0 || appData.length > 0) stage = 1;
+      if (hasTour) stage = 2;
+      if (hasApplied) stage = 3;
+      if (hasApproved) stage = 4;
+      if (hasTasks) stage = 5;
+      if (allDone) stage = 6;
+
+      setJourneyStage(stage);
+      setStats({
+        savedHomes: homes.count || 0,
+        applications: appData.length,
+        tours: appData.filter(a => a.status === "tour_scheduled").length,
+        approved: appData.filter(a => a.status === "approved" || a.status === "signed_lease").length,
+        movingTasks: taskData.length,
+        movingDone: taskData.filter(t => t.is_completed).length,
+      });
+    };
+    load();
+  }, [user]);
+
+  const progressPct = Math.round((journeyStage / journeySteps.length) * 100);
 
   const quickActions = [
     { icon: Search, label: "Find Homes", description: "AI-powered home search", color: "bg-primary/10 text-primary", path: "/home-finder" },
-    { icon: ClipboardList, label: "Applications", description: "Track your applications", color: "bg-accent/10 text-accent", path: "/applications" },
+    { icon: Heart, label: "Favorites", description: `${stats.savedHomes} saved homes`, color: "bg-destructive/10 text-destructive", path: "/favorites" },
+    { icon: ClipboardList, label: "Applications", description: `${stats.applications} in pipeline`, color: "bg-accent/10 text-accent", path: "/applications" },
     { icon: Truck, label: "Moving Planner", description: "Plan your move", color: "bg-primary/10 text-primary", path: "/moving-planner" },
     { icon: LayoutDashboard, label: "Bills & Rent", description: "Manage expenses", color: "bg-accent/10 text-accent", path: "/living-dashboard" },
     { icon: FileText, label: "Lease Alerts", description: "Renewal reminders", color: "bg-primary/10 text-primary", path: "/lease-intelligence" },
@@ -17,13 +72,61 @@ const Dashboard = () => {
 
   return (
     <AppShell>
-      <div className="mb-8">
+      <div className="mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground">
           Welcome back{user?.user_metadata?.display_name ? `, ${user.user_metadata.display_name}` : ""} 👋
         </h1>
         <p className="text-muted-foreground mt-1">Here's your renting overview</p>
       </div>
 
+      {/* Journey Progress */}
+      <Card className="p-5 mb-6">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="font-display font-semibold text-foreground text-sm">Home Journey Progress</h2>
+          <span className="text-xs font-semibold text-primary">{progressPct}%</span>
+        </div>
+        <div className="h-2 bg-muted rounded-full mb-4 overflow-hidden">
+          <div className="h-full bg-gradient-primary rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
+        </div>
+        <div className="flex justify-between">
+          {journeySteps.map((step, i) => {
+            const active = i < journeyStage;
+            const current = i === journeyStage;
+            return (
+              <div key={step.key} className="flex flex-col items-center gap-1">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs transition-all ${
+                  active ? "bg-gradient-primary text-primary-foreground" :
+                  current ? "bg-primary/20 text-primary ring-2 ring-primary/30" :
+                  "bg-muted text-muted-foreground"
+                }`}>
+                  <step.icon size={14} />
+                </div>
+                <span className={`text-[10px] ${active || current ? "text-foreground font-medium" : "text-muted-foreground"}`}>
+                  {step.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Card>
+
+      {/* Quick Stats */}
+      <div className="grid grid-cols-3 gap-3 mb-6">
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-display font-bold text-primary">{stats.savedHomes}</p>
+          <p className="text-xs text-muted-foreground">Saved</p>
+        </Card>
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-display font-bold text-accent">{stats.applications}</p>
+          <p className="text-xs text-muted-foreground">Applied</p>
+        </Card>
+        <Card className="p-3 text-center">
+          <p className="text-2xl font-display font-bold text-foreground">{stats.tours}</p>
+          <p className="text-xs text-muted-foreground">Tours</p>
+        </Card>
+      </div>
+
+      {/* Quick Actions */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {quickActions.map((action) => (
           <button
@@ -38,13 +141,6 @@ const Dashboard = () => {
             <p className="text-sm text-muted-foreground mt-0.5">{action.description}</p>
           </button>
         ))}
-      </div>
-
-      <div className="mt-8 p-6 rounded-2xl bg-card border border-border shadow-card">
-        <h2 className="font-display font-semibold text-foreground mb-2">Getting Started</h2>
-        <p className="text-sm text-muted-foreground">
-          Start by searching for homes using our AI-powered finder, or set up your rent and bill tracking.
-        </p>
       </div>
     </AppShell>
   );
