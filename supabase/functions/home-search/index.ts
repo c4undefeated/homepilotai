@@ -12,16 +12,14 @@ const CACHE_TTL = 10 * 60 * 1000; // 10 minutes
 const SEARCH_KEYWORDS = [
   "apartments",
   "apartment complex",
-  "apartment building",
   "rental apartments",
-  "luxury apartments",
-  "affordable housing",
   "townhomes for rent",
-  "rental community",
   "leasing office",
 ];
 
-const SEARCH_RADII = [2000, 5000, 10000, 15000]; // meters
+const SEARCH_RADII = [5000, 10000, 15000]; // meters
+
+const MAX_RESULTS = 20;
 
 async function parseFilters(query: string, apiKey: string) {
   const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
@@ -78,58 +76,32 @@ async function geocode(location: string, apiKey: string) {
   return data.results[0].geometry.location; // { lat, lng }
 }
 
-async function fetchWithPagination(baseUrl: string, apiKey: string, maxPages: number = 3): Promise<any[]> {
-  const results: any[] = [];
-  let url = baseUrl;
-  let page = 0;
-
-  while (page < maxPages) {
+async function fetchFirstPage(url: string): Promise<any[]> {
+  try {
     const res = await fetch(url);
     const data = await res.json();
-    if (data.results?.length) results.push(...data.results);
-
-    if (!data.next_page_token || page >= maxPages - 1) break;
-
-    // Google requires ~2s delay before using next_page_token
-    await new Promise((r) => setTimeout(r, 2000));
-    url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?pagetoken=${data.next_page_token}&key=${apiKey}`;
-    page++;
+    return data.results || [];
+  } catch {
+    return [];
   }
-
-  return results;
 }
 
 async function searchAllKeywordsAndRadii(lat: number, lng: number, googleKey: string): Promise<Map<string, any>> {
-  const allPlaces = new Map<string, any>(); // place_id -> place
+  const allPlaces = new Map<string, any>();
 
-  // Build all search tasks
-  const tasks: Array<{ keyword: string; radius: number }> = [];
-  for (const keyword of SEARCH_KEYWORDS) {
-    for (const radius of SEARCH_RADII) {
-      tasks.push({ keyword, radius });
-    }
-  }
+  // Run all keyword+radius combos concurrently (5 keywords × 3 radii = 15 requests)
+  const tasks = SEARCH_KEYWORDS.flatMap((keyword) =>
+    SEARCH_RADII.map((radius) => {
+      const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?keyword=${encodeURIComponent(keyword)}&location=${lat},${lng}&radius=${radius}&key=${googleKey}`;
+      return fetchFirstPage(url);
+    })
+  );
 
-  // Run in batches of 6 to avoid overwhelming the API
-  const BATCH_SIZE = 6;
-  for (let i = 0; i < tasks.length; i += BATCH_SIZE) {
-    const batch = tasks.slice(i, i + BATCH_SIZE);
-    const batchPromises = batch.map(async ({ keyword, radius }) => {
-      try {
-        const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?keyword=${encodeURIComponent(keyword)}&location=${lat},${lng}&radius=${radius}&key=${googleKey}`;
-        return await fetchWithPagination(url, googleKey, 3);
-      } catch (err) {
-        console.error(`Search error for "${keyword}" r=${radius}:`, err);
-        return [];
-      }
-    });
-
-    const batchResults = await Promise.all(batchPromises);
-    for (const places of batchResults) {
-      for (const p of places) {
-        if (p.place_id && (p.formatted_address || p.vicinity)) {
-          allPlaces.set(p.place_id, p);
-        }
+  const allResults = await Promise.all(tasks);
+  for (const places of allResults) {
+    for (const p of places) {
+      if (p.place_id && (p.formatted_address || p.vicinity)) {
+        allPlaces.set(p.place_id, p);
       }
     }
   }
@@ -304,7 +276,7 @@ serve(async (req) => {
     if (cached && Date.now() - cached.ts < CACHE_TTL) {
       // Re-run AI filtering on cached places (filters may differ)
       const filtered = await aiFilterAndEstimate(cached.data, filters, LOVABLE_API_KEY);
-      return new Response(JSON.stringify({ listings: filtered.slice(0, 50), filters }), {
+      return new Response(JSON.stringify({ listings: filtered.slice(0, MAX_RESULTS), filters }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -317,21 +289,20 @@ serve(async (req) => {
     const allPlaces = await searchAllKeywordsAndRadii(lat, lng, GOOGLE_API_KEY);
     console.log(`Found ${allPlaces.size} unique places`);
 
-    // Step 7: Fetch details (batch in parallel, max 10 at a time)
-    const placeEntries = Array.from(allPlaces.entries());
+    // Step 7: Fetch details for top 20 places only (sorted by rating)
+    const placeEntries = Array.from(allPlaces.entries())
+      .sort((a, b) => (b[1].rating || 0) - (a[1].rating || 0))
+      .slice(0, MAX_RESULTS);
     const listings: any[] = [];
-    const DETAIL_BATCH = 10;
 
-    for (let i = 0; i < placeEntries.length; i += DETAIL_BATCH) {
-      const batch = placeEntries.slice(i, i + DETAIL_BATCH);
-      const detailResults = await Promise.all(
-        batch.map(async ([placeId, place]) => {
-          const detail = await fetchPlaceDetails(placeId, GOOGLE_API_KEY);
-          return buildListing(detail, place, GOOGLE_API_KEY);
-        })
-      );
-      listings.push(...detailResults);
-    }
+    // Fetch all details concurrently
+    const detailResults = await Promise.all(
+      placeEntries.map(async ([placeId, place]) => {
+        const detail = await fetchPlaceDetails(placeId, GOOGLE_API_KEY);
+        return buildListing(detail, place, GOOGLE_API_KEY);
+      })
+    );
+    listings.push(...detailResults);
 
     // Cache raw listings (before AI filtering)
     cache.set(cacheKey, { data: listings, ts: Date.now() });
@@ -340,7 +311,7 @@ serve(async (req) => {
     const filtered = await aiFilterAndEstimate(listings, filters, LOVABLE_API_KEY);
 
     // Step 10: Return top 20-50
-    return new Response(JSON.stringify({ listings: filtered.slice(0, 50), filters }), {
+    return new Response(JSON.stringify({ listings: filtered.slice(0, MAX_RESULTS), filters }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
