@@ -26,6 +26,8 @@ interface Listing {
   opening_hours: string[] | null;
   photos: string[];
   google_maps_url: string;
+  estimated_rent: string | null;
+  match_score: number | null;
 }
 
 const PropertyDetails = () => {
@@ -147,7 +149,13 @@ const PropertyDetails = () => {
             <ExternalLink size={12} /> View on Google Maps
           </a>
         </div>
-        <p className="text-lg text-muted-foreground mt-2">Contact property for pricing</p>
+        <p className="text-lg text-muted-foreground mt-2">
+          {listing.estimated_rent ? (
+            <span className="font-semibold text-foreground">{listing.estimated_rent} <span className="text-sm text-muted-foreground">(estimated)</span></span>
+          ) : (
+            "Contact property for pricing"
+          )}
+        </p>
       </div>
 
       {/* Photo Gallery */}
