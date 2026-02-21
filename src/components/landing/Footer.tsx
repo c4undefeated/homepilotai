@@ -29,8 +29,9 @@ const Footer = () => {
           <div>
             <h4 className="font-semibold text-background text-sm mb-3">Legal</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/privacy" className="hover:text-background transition-colors">Privacy Policy</Link></li>
               <li><Link to="/terms" className="hover:text-background transition-colors">Terms of Service</Link></li>
+              <li><Link to="/privacy" className="hover:text-background transition-colors">Privacy Policy</Link></li>
+              <li><Link to="/refunds" className="hover:text-background transition-colors">Refund Policy</Link></li>
             </ul>
           </div>
 
