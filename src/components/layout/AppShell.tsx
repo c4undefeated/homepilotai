@@ -2,7 +2,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield } from "lucide-react";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
@@ -17,11 +18,23 @@ const AppShell = ({ children }: { children: ReactNode }) => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => {
+      setIsAdmin(!!data);
+    });
+  }, [user]);
 
   const handleSignOut = async () => {
     await signOut();
     navigate("/");
   };
+
+  const allNavItems = isAdmin
+    ? [...navItems, { icon: Shield, label: "Admin", path: "/admin" }]
+    : navItems;
 
   return (
     <div className="min-h-screen bg-background">
@@ -43,9 +56,8 @@ const AppShell = ({ children }: { children: ReactNode }) => {
       </header>
 
       <div className="flex">
-        {/* Desktop sidebar */}
         <aside className="hidden md:flex flex-col w-56 border-r border-border min-h-[calc(100vh-3.5rem)] p-3 gap-1">
-          {navItems.map(item => (
+          {allNavItems.map(item => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
@@ -66,10 +78,9 @@ const AppShell = ({ children }: { children: ReactNode }) => {
         </main>
       </div>
 
-      {/* Mobile bottom nav */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-border z-40">
         <div className="flex justify-around py-2">
-          {navItems.slice(0, 5).map(item => (
+          {allNavItems.slice(0, isAdmin ? 6 : 5).map(item => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
