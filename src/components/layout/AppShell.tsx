@@ -1,13 +1,14 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield } from "lucide-react";
+import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield, Heart } from "lucide-react";
 import { ReactNode, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
   { icon: Search, label: "Home Finder", path: "/home-finder" },
+  { icon: Heart, label: "Favorites", path: "/favorites" },
   { icon: ClipboardList, label: "Applications", path: "/applications" },
   { icon: Truck, label: "Moving", path: "/moving-planner" },
   { icon: Home, label: "Living", path: "/living-dashboard" },
@@ -80,7 +81,7 @@ const AppShell = ({ children }: { children: ReactNode }) => {
 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-border z-40">
         <div className="flex justify-around py-2">
-          {allNavItems.slice(0, isAdmin ? 6 : 5).map(item => (
+          {allNavItems.slice(0, 5).map(item => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}

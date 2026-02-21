@@ -16,6 +16,9 @@ import MovingPlanner from "./pages/MovingPlanner";
 import LivingDashboard from "./pages/LivingDashboard";
 import LeaseIntelligence from "./pages/LeaseIntelligence";
 import Admin from "./pages/Admin";
+import PropertyDetails from "./pages/PropertyDetails";
+import Favorites from "./pages/Favorites";
+import Compare from "./pages/Compare";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -53,6 +56,9 @@ const App = () => (
             <Route path="/moving-planner" element={<ProtectedRoute><MovingPlanner /></ProtectedRoute>} />
             <Route path="/living-dashboard" element={<ProtectedRoute><LivingDashboard /></ProtectedRoute>} />
             <Route path="/lease-intelligence" element={<ProtectedRoute><LeaseIntelligence /></ProtectedRoute>} />
+            <Route path="/property-details" element={<ProtectedRoute><PropertyDetails /></ProtectedRoute>} />
+            <Route path="/favorites" element={<ProtectedRoute><Favorites /></ProtectedRoute>} />
+            <Route path="/compare" element={<ProtectedRoute><Compare /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
