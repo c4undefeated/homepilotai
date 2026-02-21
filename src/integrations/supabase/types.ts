@@ -14,6 +14,162 @@ export type Database = {
   }
   public: {
     Tables: {
+      applications: {
+        Row: {
+          address: string | null
+          applied_date: string | null
+          created_at: string
+          home_title: string
+          id: string
+          notes: string | null
+          price: number | null
+          status: Database["public"]["Enums"]["application_status"]
+          tour_date: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          applied_date?: string | null
+          created_at?: string
+          home_title: string
+          id?: string
+          notes?: string | null
+          price?: number | null
+          status?: Database["public"]["Enums"]["application_status"]
+          tour_date?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          applied_date?: string | null
+          created_at?: string
+          home_title?: string
+          id?: string
+          notes?: string | null
+          price?: number | null
+          status?: Database["public"]["Enums"]["application_status"]
+          tour_date?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      bills: {
+        Row: {
+          amount: number
+          created_at: string
+          due_date: string | null
+          id: string
+          is_paid: boolean | null
+          month: string
+          name: string
+          type: Database["public"]["Enums"]["bill_type"]
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          is_paid?: boolean | null
+          month: string
+          name: string
+          type: Database["public"]["Enums"]["bill_type"]
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          is_paid?: boolean | null
+          month?: string
+          name?: string
+          type?: Database["public"]["Enums"]["bill_type"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      leases: {
+        Row: {
+          address: string
+          created_at: string
+          end_date: string
+          id: string
+          landlord_email: string | null
+          landlord_name: string | null
+          landlord_phone: string | null
+          monthly_rent: number
+          notes: string | null
+          start_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address: string
+          created_at?: string
+          end_date: string
+          id?: string
+          landlord_email?: string | null
+          landlord_name?: string | null
+          landlord_phone?: string | null
+          monthly_rent: number
+          notes?: string | null
+          start_date: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address?: string
+          created_at?: string
+          end_date?: string
+          id?: string
+          landlord_email?: string | null
+          landlord_name?: string | null
+          landlord_phone?: string | null
+          monthly_rent?: number
+          notes?: string | null
+          start_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      moving_tasks: {
+        Row: {
+          category: string
+          created_at: string
+          due_date: string | null
+          id: string
+          is_completed: boolean | null
+          sort_order: number | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          is_completed?: boolean | null
+          sort_order?: number | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          due_date?: string | null
+          id?: string
+          is_completed?: boolean | null
+          sort_order?: number | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -37,6 +193,120 @@ export type Database = {
           display_name?: string | null
           id?: string
           updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rent_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          is_paid: boolean | null
+          month: string
+          notes: string | null
+          paid_date: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          id?: string
+          is_paid?: boolean | null
+          month: string
+          notes?: string | null
+          paid_date?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          is_paid?: boolean | null
+          month?: string
+          notes?: string | null
+          paid_date?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      roommates: {
+        Row: {
+          created_at: string
+          email: string | null
+          id: string
+          name: string
+          share_percentage: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name: string
+          share_percentage?: number | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          email?: string | null
+          id?: string
+          name?: string
+          share_percentage?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      saved_homes: {
+        Row: {
+          address: string | null
+          bathrooms: number | null
+          bedrooms: number | null
+          created_at: string
+          id: string
+          image_url: string | null
+          is_hidden_deal: boolean | null
+          listing_url: string | null
+          neighborhood_score: number | null
+          notes: string | null
+          price: number | null
+          price_score: number | null
+          sqft: number | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          address?: string | null
+          bathrooms?: number | null
+          bedrooms?: number | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_hidden_deal?: boolean | null
+          listing_url?: string | null
+          neighborhood_score?: number | null
+          notes?: string | null
+          price?: number | null
+          price_score?: number | null
+          sqft?: number | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          address?: string | null
+          bathrooms?: number | null
+          bedrooms?: number | null
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          is_hidden_deal?: boolean | null
+          listing_url?: string | null
+          neighborhood_score?: number | null
+          notes?: string | null
+          price?: number | null
+          price_score?: number | null
+          sqft?: number | null
+          title?: string
           user_id?: string
         }
         Relationships: []
@@ -74,6 +344,13 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "user"
+      application_status:
+        | "saved"
+        | "applied"
+        | "tour_scheduled"
+        | "approved"
+        | "rejected"
+      bill_type: "electric" | "water" | "internet" | "gas" | "trash" | "other"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -202,6 +479,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "user"],
+      application_status: [
+        "saved",
+        "applied",
+        "tour_scheduled",
+        "approved",
+        "rejected",
+      ],
+      bill_type: ["electric", "water", "internet", "gas", "trash", "other"],
     },
   },
 } as const

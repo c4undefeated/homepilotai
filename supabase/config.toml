@@ -1,1 +1,7 @@
 project_id = "ywdjyymcpnmqxhnexyjd"
+
+[functions.home-search]
+verify_jwt = false
+
+[functions.moving-checklist]
+verify_jwt = false
