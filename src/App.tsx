@@ -10,6 +10,12 @@ import Signup from "./pages/Signup";
 import ForgotPassword from "./pages/ForgotPassword";
 import ResetPassword from "./pages/ResetPassword";
 import Dashboard from "./pages/Dashboard";
+import HomeFinder from "./pages/HomeFinder";
+import Applications from "./pages/Applications";
+import MovingPlanner from "./pages/MovingPlanner";
+import LivingDashboard from "./pages/LivingDashboard";
+import LeaseIntelligence from "./pages/LeaseIntelligence";
+import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -42,6 +48,12 @@ const App = () => (
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
+            <Route path="/home-finder" element={<ProtectedRoute><HomeFinder /></ProtectedRoute>} />
+            <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
+            <Route path="/moving-planner" element={<ProtectedRoute><MovingPlanner /></ProtectedRoute>} />
+            <Route path="/living-dashboard" element={<ProtectedRoute><LivingDashboard /></ProtectedRoute>} />
+            <Route path="/lease-intelligence" element={<ProtectedRoute><LeaseIntelligence /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
