@@ -22,6 +22,7 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import AdminSupportTeam from "./pages/admin/AdminSupportTeam";
 import AdminSubscriptions from "./pages/admin/AdminSubscriptions";
 import AdminActivity from "./pages/admin/AdminActivity";
+import AdminInquiries from "./pages/admin/AdminInquiries";
 import PropertyDetails from "./pages/PropertyDetails";
 import Favorites from "./pages/Favorites";
 import Compare from "./pages/Compare";
@@ -104,6 +105,7 @@ const App = () => (
             <Route path="/admin/support" element={<ProtectedRoute><AdminSupportTeam /></ProtectedRoute>} />
             <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
             <Route path="/admin/activity" element={<ProtectedRoute><AdminActivity /></ProtectedRoute>} />
+            <Route path="/admin/inquiries" element={<ProtectedRoute><AdminInquiries /></ProtectedRoute>} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/refunds" element={<Refunds />} />

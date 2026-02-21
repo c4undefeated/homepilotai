@@ -98,6 +98,68 @@ export type Database = {
         }
         Relationships: []
       }
+      inquiries: {
+        Row: {
+          admin_notes: string | null
+          contact_email_used: string | null
+          contact_status: string
+          created_at: string
+          id: string
+          inquiry_type: string
+          message_content: string | null
+          property_address: string | null
+          property_contact_id: string | null
+          property_name: string
+          status: string
+          tour_date: string | null
+          tour_time: string | null
+          tour_type: string | null
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          contact_email_used?: string | null
+          contact_status?: string
+          created_at?: string
+          id?: string
+          inquiry_type?: string
+          message_content?: string | null
+          property_address?: string | null
+          property_contact_id?: string | null
+          property_name: string
+          status?: string
+          tour_date?: string | null
+          tour_time?: string | null
+          tour_type?: string | null
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          contact_email_used?: string | null
+          contact_status?: string
+          created_at?: string
+          id?: string
+          inquiry_type?: string
+          message_content?: string | null
+          property_address?: string | null
+          property_contact_id?: string | null
+          property_name?: string
+          status?: string
+          tour_date?: string | null
+          tour_time?: string | null
+          tour_type?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiries_property_contact_id_fkey"
+            columns: ["property_contact_id"]
+            isOneToOne: false
+            referencedRelation: "property_contacts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leases: {
         Row: {
           address: string
@@ -239,6 +301,54 @@ export type Database = {
           subscription_status?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      property_contacts: {
+        Row: {
+          contact_email: string | null
+          contact_form_url: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          last_updated: string
+          property_address: string | null
+          property_city: string | null
+          property_name: string
+          property_state: string | null
+          property_website: string | null
+          source: string
+          verified: boolean
+        }
+        Insert: {
+          contact_email?: string | null
+          contact_form_url?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          last_updated?: string
+          property_address?: string | null
+          property_city?: string | null
+          property_name: string
+          property_state?: string | null
+          property_website?: string | null
+          source?: string
+          verified?: boolean
+        }
+        Update: {
+          contact_email?: string | null
+          contact_form_url?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          last_updated?: string
+          property_address?: string | null
+          property_city?: string | null
+          property_name?: string
+          property_state?: string | null
+          property_website?: string | null
+          source?: string
+          verified?: boolean
         }
         Relationships: []
       }
@@ -411,6 +521,8 @@ export type Database = {
         | "approved"
         | "rejected"
         | "signed_lease"
+        | "contacted"
+        | "tour_requested"
       bill_type: "electric" | "water" | "internet" | "gas" | "trash" | "other"
     }
     CompositeTypes: {
@@ -547,6 +659,8 @@ export const Constants = {
         "approved",
         "rejected",
         "signed_lease",
+        "contacted",
+        "tour_requested",
       ],
       bill_type: ["electric", "water", "internet", "gas", "trash", "other"],
     },

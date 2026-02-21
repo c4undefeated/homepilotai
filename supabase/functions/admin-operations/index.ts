@@ -110,14 +110,12 @@ Deno.serve(async (req) => {
 
       case "toggle_disable": {
         const { user_id, disabled } = params;
-        // Update profile
         const { error: profileError } = await supabaseAdmin
           .from("profiles")
           .update({ is_disabled: disabled })
           .eq("user_id", user_id);
         if (profileError) throw profileError;
 
-        // Ban/unban in auth
         const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(user_id, {
           ban_duration: disabled ? "876600h" : "none",
         });
@@ -153,13 +151,11 @@ Deno.serve(async (req) => {
         const { user_id, role } = params;
 
         if (role === "support") {
-          // Add support role
           const { error } = await supabaseAdmin
             .from("user_roles")
             .upsert({ user_id, role: "support" }, { onConflict: "user_id,role" });
           if (error) throw error;
         } else if (role === "user") {
-          // Remove support role
           const { error } = await supabaseAdmin
             .from("user_roles")
             .delete()
@@ -168,6 +164,44 @@ Deno.serve(async (req) => {
           if (error) throw error;
         }
 
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      case "list_inquiries": {
+        const { data, error } = await supabaseAdmin
+          .from("inquiries")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(500);
+        if (error) throw error;
+
+        // Enrich with user emails
+        const userIds = [...new Set((data || []).map((i: any) => i.user_id))];
+        const userEmails: Record<string, string> = {};
+        for (const uid of userIds) {
+          const { data: userData } = await supabaseAdmin.auth.admin.getUserById(uid as string);
+          if (userData?.user?.email) userEmails[uid as string] = userData.user.email;
+        }
+
+        const enriched = (data || []).map((i: any) => ({
+          ...i,
+          user_email: userEmails[i.user_id] || "unknown",
+        }));
+
+        return new Response(JSON.stringify({ inquiries: enriched }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      case "update_inquiry": {
+        const { inquiry_id, ...updates } = params;
+        const { error } = await supabaseAdmin
+          .from("inquiries")
+          .update(updates)
+          .eq("id", inquiry_id);
+        if (error) throw error;
         return new Response(JSON.stringify({ success: true }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
