@@ -4,7 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Home, ClipboardList, Truck, LayoutDashboard, Search, FileText, Heart, CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import AppShell from "@/components/layout/AppShell";
+import { useJourneyStage } from "@/hooks/useJourneyStage";
 
 const journeySteps = [
   { key: "search", label: "Search", icon: Search },
@@ -18,6 +20,7 @@ const journeySteps = [
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const { stage } = useJourneyStage();
   const [stats, setStats] = useState({ savedHomes: 0, applications: 0, tours: 0, approved: 0, movingTasks: 0, movingDone: 0 });
   const [journeyStage, setJourneyStage] = useState(0);
 
@@ -38,15 +41,15 @@ const Dashboard = () => {
       const hasTasks = taskData.length > 0;
       const allDone = hasTasks && taskData.every(t => t.is_completed);
 
-      let stage = 0;
-      if ((homes.count || 0) > 0 || appData.length > 0) stage = 1;
-      if (hasTour) stage = 2;
-      if (hasApplied) stage = 3;
-      if (hasApproved) stage = 4;
-      if (hasTasks) stage = 5;
-      if (allDone) stage = 6;
+      let s = 0;
+      if ((homes.count || 0) > 0 || appData.length > 0) s = 1;
+      if (hasTour) s = 2;
+      if (hasApplied) s = 3;
+      if (hasApproved) s = 4;
+      if (hasTasks) s = 5;
+      if (allDone) s = 6;
 
-      setJourneyStage(stage);
+      setJourneyStage(s);
       setStats({
         savedHomes: homes.count || 0,
         applications: appData.length,
@@ -61,14 +64,21 @@ const Dashboard = () => {
 
   const progressPct = Math.round((journeyStage / journeySteps.length) * 100);
 
+  // Build quick actions based on journey stage
   const quickActions = [
     { icon: Search, label: "Find Homes", description: "AI-powered home search", color: "bg-primary/10 text-primary", path: "/home-finder" },
     { icon: Heart, label: "Favorites", description: `${stats.savedHomes} saved homes`, color: "bg-destructive/10 text-destructive", path: "/favorites" },
     { icon: ClipboardList, label: "Applications", description: `${stats.applications} in pipeline`, color: "bg-accent/10 text-accent", path: "/applications" },
-    { icon: Truck, label: "Moving Planner", description: "Plan your move", color: "bg-primary/10 text-primary", path: "/moving-planner" },
-    { icon: LayoutDashboard, label: "Bills & Rent", description: "Manage expenses", color: "bg-accent/10 text-accent", path: "/living-dashboard" },
-    { icon: FileText, label: "Lease Alerts", description: "Renewal reminders", color: "bg-primary/10 text-primary", path: "/lease-intelligence" },
   ];
+
+  // Progressive actions based on journey stage
+  if (stage === "applying" || stage === "approved") {
+    quickActions.push({ icon: Truck, label: "Moving Planner", description: "Plan your move", color: "bg-primary/10 text-primary", path: "/moving-planner" });
+  }
+  if (stage === "approved") {
+    quickActions.push({ icon: LayoutDashboard, label: "Bills & Rent", description: "Manage expenses", color: "bg-accent/10 text-accent", path: "/living-dashboard" });
+    quickActions.push({ icon: FileText, label: "Lease Alerts", description: "Renewal reminders", color: "bg-primary/10 text-primary", path: "/lease-intelligence" });
+  }
 
   return (
     <AppShell>
@@ -78,6 +88,15 @@ const Dashboard = () => {
         </h1>
         <p className="text-muted-foreground mt-1">Here's your renting overview</p>
       </div>
+
+      {/* Celebration banner for approved stage */}
+      {stage === "approved" && (
+        <Card className="p-4 mb-6 bg-accent/10 border-accent/20">
+          <p className="text-sm font-semibold text-accent text-center">
+            🎉 Congrats on your new home! Unlock Moving Planner, Finances & more below.
+          </p>
+        </Card>
+      )}
 
       {/* Journey Progress */}
       <Card className="p-5 mb-6">

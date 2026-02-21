@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { useSubscription } from "@/hooks/useSubscription";
+import ProGateModal from "@/components/ProGateModal";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, MapPin, Calendar, Trash2, StickyNote, ChevronRight, PartyPopper } from "lucide-react";
@@ -29,12 +31,19 @@ const statusColors: Record<string, string> = {
   rejected: "bg-destructive/10 text-destructive", signed_lease: "bg-accent text-accent-foreground"
 };
 
+// Stages that require Pro
+const proOnlyStatuses = ["applied", "approved", "rejected", "signed_lease"];
+// Free users can use these stages
+const freeStatuses = ["saved", "contacted", "tour_requested", "tour_scheduled"];
+
 const Applications = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { isPro } = useSubscription();
   const location = useLocation();
   const [apps, setApps] = useState<Application[]>([]);
   const [open, setOpen] = useState(false);
+  const [showProModal, setShowProModal] = useState(false);
   const [form, setForm] = useState({ home_title: "", address: "", price: "", tour_date: "" });
   const [notesDialog, setNotesDialog] = useState<string | null>(null);
   const [noteText, setNoteText] = useState("");
@@ -49,7 +58,6 @@ const Applications = () => {
 
   useEffect(() => { fetchApps(); }, [user]);
 
-  // Handle incoming tour scheduling from HomeFinder
   useEffect(() => {
     const scheduleTour = (location.state as any)?.scheduleTour;
     if (scheduleTour) {
@@ -61,7 +69,6 @@ const Applications = () => {
         tour_notes: "",
       });
       setTourDialog(true);
-      // Clear state
       window.history.replaceState({}, document.title);
     }
   }, [location.state]);
@@ -96,6 +103,12 @@ const Applications = () => {
   };
 
   const updateStatus = async (id: string, status: string) => {
+    // Gate pro-only statuses for free users
+    if (!isPro && proOnlyStatuses.includes(status)) {
+      setShowProModal(true);
+      return;
+    }
+
     await supabase.from("applications").update({
       status: status as Application["status"],
       applied_date: status === "applied" ? new Date().toISOString().split("T")[0] : undefined,
@@ -129,8 +142,13 @@ const Applications = () => {
     return idx < statuses.length - 1 ? statuses[idx + 1] : null;
   };
 
+  // Filter visible statuses for select dropdown based on plan
+  const availableStatuses = isPro ? statuses : statuses.filter(s => freeStatuses.includes(s));
+
   return (
     <AppShell>
+      <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+
       <div className="flex justify-between items-center mb-6">
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">Applications</h1>
@@ -208,7 +226,11 @@ const Applications = () => {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {statuses.map(s => <SelectItem key={s} value={s}>{statusLabels[s]}</SelectItem>)}
+                          {statuses.map(s => (
+                            <SelectItem key={s} value={s} disabled={!isPro && proOnlyStatuses.includes(s)}>
+                              {statusLabels[s]} {!isPro && proOnlyStatuses.includes(s) ? "🔒" : ""}
+                            </SelectItem>
+                          ))}
                         </SelectContent>
                       </Select>
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => deleteApp(app.id)}>
