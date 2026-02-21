@@ -17,7 +17,11 @@ import Applications from "./pages/Applications";
 import MovingPlanner from "./pages/MovingPlanner";
 import LivingDashboard from "./pages/LivingDashboard";
 import LeaseIntelligence from "./pages/LeaseIntelligence";
-import Admin from "./pages/Admin";
+import AdminOverview from "./pages/admin/AdminOverview";
+import AdminUsers from "./pages/admin/AdminUsers";
+import AdminSupportTeam from "./pages/admin/AdminSupportTeam";
+import AdminSubscriptions from "./pages/admin/AdminSubscriptions";
+import AdminActivity from "./pages/admin/AdminActivity";
 import PropertyDetails from "./pages/PropertyDetails";
 import Favorites from "./pages/Favorites";
 import Compare from "./pages/Compare";
@@ -95,7 +99,11 @@ const App = () => (
             <Route path="/compare" element={<ProtectedRoute><Compare /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/billing/upgrade" element={<ProtectedRoute><BillingUpgrade /></ProtectedRoute>} />
-            <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute><AdminOverview /></ProtectedRoute>} />
+            <Route path="/admin/users" element={<ProtectedRoute><AdminUsers /></ProtectedRoute>} />
+            <Route path="/admin/support" element={<ProtectedRoute><AdminSupportTeam /></ProtectedRoute>} />
+            <Route path="/admin/subscriptions" element={<ProtectedRoute><AdminSubscriptions /></ProtectedRoute>} />
+            <Route path="/admin/activity" element={<ProtectedRoute><AdminActivity /></ProtectedRoute>} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/refunds" element={<Refunds />} />

@@ -1,9 +1,8 @@
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { LogOut, Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Shield, Heart, Settings } from "lucide-react";
-import { ReactNode, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings } from "lucide-react";
+import { ReactNode } from "react";
+import ProfileDropdown from "@/components/ProfileDropdown";
 
 const navItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
@@ -16,27 +15,10 @@ const navItems = [
 ];
 
 const AppShell = ({ children }: { children: ReactNode }) => {
-  const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const [isAdmin, setIsAdmin] = useState(false);
 
-  useEffect(() => {
-    if (!user) return;
-    supabase.rpc("has_role", { _user_id: user.id, _role: "admin" }).then(({ data }) => {
-      setIsAdmin(!!data);
-    });
-  }, [user]);
-
-  const handleSignOut = async () => {
-    await signOut();
-    navigate("/");
-  };
-
-  const dynamicItems = [...navItems, { icon: Settings, label: "Settings", path: "/settings" }];
-  const allNavItems = isAdmin
-    ? [...dynamicItems, { icon: Shield, label: "Admin", path: "/admin" }]
-    : dynamicItems;
+  const allNavItems = [...navItems, { icon: Settings, label: "Settings", path: "/settings" }];
 
   return (
     <div className="min-h-screen bg-background">
@@ -48,12 +30,7 @@ const AppShell = ({ children }: { children: ReactNode }) => {
             </div>
             <span className="font-display font-bold text-foreground hidden sm:block">LivifyHome</span>
           </div>
-          <div className="flex items-center gap-3">
-            <span className="text-sm text-muted-foreground hidden sm:block">{user?.email}</span>
-            <Button variant="ghost" size="sm" onClick={handleSignOut}>
-              <LogOut size={16} />
-            </Button>
-          </div>
+          <ProfileDropdown />
         </div>
       </header>
 
