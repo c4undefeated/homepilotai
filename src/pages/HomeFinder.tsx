@@ -237,18 +237,38 @@ const HomeFinder = () => {
                   </a>
                 </div>
 
-                <div className="flex gap-2 flex-wrap">
-                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1 min-w-0">
-                    <Heart size={14} className="mr-1 shrink-0" /> <span className="truncate">Save</span>
+                {/* Desktop: horizontal row */}
+                <div className="hidden md:flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1">
+                    <Heart size={14} className="mr-1 shrink-0" /> Save
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1 min-w-0">
-                    <Eye size={14} className="mr-1 shrink-0" /> <span className="truncate">Details</span>
+                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1">
+                    <Eye size={14} className="mr-1 shrink-0" /> Details
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1 min-w-0">
-                    <ClipboardList size={14} className="mr-1 shrink-0" /> <span className="truncate">Apply</span>
+                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1">
+                    <ClipboardList size={14} className="mr-1 shrink-0" /> Apply
                   </Button>
-                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1 min-w-0">
-                    <Calendar size={14} className="mr-1 shrink-0" /> <span className="truncate">Tour</span>
+                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1">
+                    <Calendar size={14} className="mr-1 shrink-0" /> Tour
+                  </Button>
+                </div>
+                {/* Mobile: 4-column grid with stacked icon + text */}
+                <div className="grid grid-cols-4 gap-2 md:hidden">
+                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                    <Heart size={16} />
+                    <span className="text-xs leading-tight">Save</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                    <Eye size={16} />
+                    <span className="text-xs leading-tight">Details</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                    <ClipboardList size={16} />
+                    <span className="text-xs leading-tight">Apply</span>
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                    <Calendar size={16} />
+                    <span className="text-xs leading-tight">Tour</span>
                   </Button>
                 </div>
               </div>
