@@ -4,11 +4,14 @@ import { Check, Crown } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 const features = [
-  "Track applications and tours",
-  "Step-by-step moving planner",
-  "Split rent and bills with roommates",
-  "Lease renewal reminders (90/60/30 days)",
-  "Rent insights and alerts",
+  "Unlimited property inquiries",
+  "Full application pipeline",
+  "Tour reminders & notes",
+  "Moving planner & checklists",
+  "Rent & bills tracker",
+  "Roommate split tools",
+  "Lease renewal alerts",
+  "Priority support",
 ];
 
 interface ProGateModalProps {

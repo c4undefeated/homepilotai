@@ -6,13 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { useSubscription } from "@/hooks/useSubscription";
+import { useContactLimit } from "@/hooks/useContactLimit";
 import ProGateModal from "@/components/ProGateModal";
-import CheckAvailabilityModal from "@/components/property/CheckAvailabilityModal";
-import ScheduleTourModal from "@/components/property/ScheduleTourModal";
-import AskQuestionModal from "@/components/property/AskQuestionModal";
+import ContactPropertyModal from "@/components/property/ContactPropertyModal";
 import ContactFeedbackModal from "@/components/property/ContactFeedbackModal";
-import { Heart, MapPin, Bed, Bath, Ruler, ArrowLeft, Star, Shield, Car, TreePine, Building, Mail, Calendar, MessageSquare } from "lucide-react";
+import { Heart, MapPin, Bed, Bath, Ruler, ArrowLeft, Star, Shield, Car, TreePine, Building, Mail } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
@@ -52,21 +50,18 @@ const PropertyDetails = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
-  const { isPro } = useSubscription();
+  const { canContact } = useContactLimit();
   const [showProModal, setShowProModal] = useState(false);
-  const [showAvailability, setShowAvailability] = useState(false);
-  const [showTour, setShowTour] = useState(false);
-  const [showQuestion, setShowQuestion] = useState(false);
+  const [showContact, setShowContact] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [propertyEmail, setPropertyEmail] = useState<string | undefined>();
   const listing = location.state?.listing as Listing | undefined;
 
-  // Look up property contact email
   useEffect(() => {
     if (!listing) return;
     const lookup = async () => {
       const { data } = await supabase
-        .from("property_contacts" as any)
+        .from("property_contacts")
         .select("contact_email")
         .eq("property_name", listing.title)
         .eq("verified", true)
@@ -102,17 +97,17 @@ const PropertyDetails = () => {
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
   };
 
-  const handleContactAction = (action: "availability" | "tour" | "question") => {
-    if (action === "availability") setShowAvailability(true);
-    else if (action === "tour") setShowTour(true);
-    else setShowQuestion(true);
+  const handleContact = () => {
+    if (!canContact) {
+      setShowProModal(true);
+      return;
+    }
+    setShowContact(true);
   };
 
-  // Show feedback modal after closing any contact modal
-  const handleModalClose = (setter: (v: boolean) => void) => (open: boolean) => {
-    setter(open);
+  const handleContactClose = (open: boolean) => {
+    setShowContact(open);
     if (!open) {
-      // Show feedback after a brief delay
       setTimeout(() => setShowFeedback(true), 1500);
     }
   };
@@ -130,9 +125,7 @@ const PropertyDetails = () => {
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
-      <CheckAvailabilityModal open={showAvailability} onOpenChange={handleModalClose(setShowAvailability)} propertyName={listing.title} propertyAddress={listing.address} propertyEmail={propertyEmail} />
-      <ScheduleTourModal open={showTour} onOpenChange={handleModalClose(setShowTour)} propertyName={listing.title} propertyAddress={listing.address} propertyEmail={propertyEmail} />
-      <AskQuestionModal open={showQuestion} onOpenChange={handleModalClose(setShowQuestion)} propertyName={listing.title} propertyAddress={listing.address} propertyEmail={propertyEmail} />
+      <ContactPropertyModal open={showContact} onOpenChange={handleContactClose} propertyName={listing.title} propertyAddress={listing.address} propertyEmail={propertyEmail} />
       <ContactFeedbackModal open={showFeedback} onOpenChange={setShowFeedback} propertyName={listing.title} propertyAddress={listing.address} />
 
       <button onClick={() => navigate(-1)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground mb-4 text-sm">
@@ -160,25 +153,6 @@ const PropertyDetails = () => {
           <span className="flex items-center gap-1"><Ruler size={14} /> {listing.sqft} sqft</span>
         </div>
       </div>
-
-      {/* Contact Property Actions */}
-      <Card className="p-5 mb-4">
-        <h2 className="font-display font-semibold text-foreground mb-3">Contact Property</h2>
-        <div className="grid grid-cols-3 gap-2">
-          <Button onClick={() => handleContactAction("availability")} className="bg-gradient-primary text-primary-foreground rounded-full">
-            <Mail size={16} className="mr-1" /> Availability
-          </Button>
-          <Button onClick={() => handleContactAction("tour")} variant="outline" className="rounded-full">
-            <Calendar size={16} className="mr-1" /> Tour
-          </Button>
-          <Button onClick={() => handleContactAction("question")} variant="outline" className="rounded-full">
-            <MessageSquare size={16} className="mr-1" /> Ask
-          </Button>
-        </div>
-        <p className="text-xs text-muted-foreground mt-3 text-center">
-          LivifyHome opens your email app so you contact properties directly.
-        </p>
-      </Card>
 
       <Card className="p-0 mb-6 overflow-hidden">
         <div className="grid grid-cols-3 gap-0.5">
@@ -228,11 +202,8 @@ const PropertyDetails = () => {
           <Button onClick={saveHome} variant="outline" className="flex-1 rounded-full">
             <Heart size={16} className="mr-1" /> Save
           </Button>
-          <Button onClick={() => handleContactAction("availability")} className="flex-1 rounded-full bg-gradient-primary text-primary-foreground">
-            <Mail size={16} className="mr-1" /> Contact
-          </Button>
-          <Button onClick={() => handleContactAction("tour")} variant="outline" className="flex-1 rounded-full">
-            <Calendar size={16} className="mr-1" /> Tour
+          <Button onClick={handleContact} className="flex-[2] rounded-full bg-gradient-primary text-primary-foreground">
+            <Mail size={16} className="mr-1" /> Contact Property
           </Button>
         </div>
       </div>

@@ -1,24 +1,41 @@
-import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings } from "lucide-react";
+import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings, DollarSign, Users } from "lucide-react";
 import { ReactNode } from "react";
 import ProfileDropdown from "@/components/ProfileDropdown";
-
-const navItems = [
-  { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
-  { icon: Search, label: "Home Finder", path: "/home-finder" },
-  { icon: Heart, label: "Favorites", path: "/favorites" },
-  { icon: ClipboardList, label: "Applications", path: "/applications" },
-  { icon: Truck, label: "Moving", path: "/moving-planner" },
-  { icon: Home, label: "Living", path: "/living-dashboard" },
-  { icon: FileText, label: "Leases", path: "/lease-intelligence" },
-];
+import { useJourneyStage } from "@/hooks/useJourneyStage";
 
 const AppShell = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { stage } = useJourneyStage();
 
-  const allNavItems = [...navItems, { icon: Settings, label: "Settings", path: "/settings" }];
+  // Base nav always visible
+  const baseNav = [
+    { icon: LayoutDashboard, label: "Dashboard", path: "/dashboard" },
+    { icon: Search, label: "Home Finder", path: "/home-finder" },
+    { icon: Heart, label: "Favorites", path: "/favorites" },
+    { icon: ClipboardList, label: "Applications", path: "/applications" },
+  ];
+
+  // Progressive nav items
+  const progressiveNav: { icon: typeof Home; label: string; path: string; minStage: string }[] = [
+    { icon: Truck, label: "Moving", path: "/moving-planner", minStage: "applying" },
+    { icon: DollarSign, label: "Finances", path: "/living-dashboard", minStage: "approved" },
+    { icon: FileText, label: "Leases", path: "/lease-intelligence", minStage: "approved" },
+  ];
+
+  const stageOrder = ["browsing", "contacting", "applying", "approved"];
+  const currentIdx = stageOrder.indexOf(stage);
+
+  const visibleProgressiveNav = progressiveNav.filter(item => {
+    const requiredIdx = stageOrder.indexOf(item.minStage);
+    return currentIdx >= requiredIdx;
+  });
+
+  const allNavItems = [...baseNav, ...visibleProgressiveNav, { icon: Settings, label: "Settings", path: "/settings" }];
+
+  // For mobile bottom nav, show first 4 base + any unlocked progressive (up to 5 total)
+  const mobileNav = [...baseNav, ...visibleProgressiveNav].slice(0, 5);
 
   return (
     <div className="min-h-screen bg-background">
@@ -59,7 +76,7 @@ const AppShell = ({ children }: { children: ReactNode }) => {
 
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-border z-40">
         <div className="flex justify-around py-2">
-          {allNavItems.slice(0, 5).map(item => (
+          {mobileNav.map(item => (
             <button
               key={item.path}
               onClick={() => navigate(item.path)}
