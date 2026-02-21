@@ -25,6 +25,9 @@ import Onboarding from "./pages/Onboarding";
 import Settings from "./pages/Settings";
 import BillingUpgrade from "./pages/BillingUpgrade";
 import NotFound from "./pages/NotFound";
+import Terms from "./pages/Terms";
+import Privacy from "./pages/Privacy";
+import Refunds from "./pages/Refunds";
 
 const queryClient = new QueryClient();
 
@@ -93,6 +96,9 @@ const App = () => (
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/billing/upgrade" element={<ProtectedRoute><BillingUpgrade /></ProtectedRoute>} />
             <Route path="/admin" element={<ProtectedRoute><Admin /></ProtectedRoute>} />
+            <Route path="/terms" element={<Terms />} />
+            <Route path="/privacy" element={<Privacy />} />
+            <Route path="/refunds" element={<Refunds />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
