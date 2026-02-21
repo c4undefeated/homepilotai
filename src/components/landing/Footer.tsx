@@ -20,9 +20,9 @@ const Footer = () => {
           <div>
             <h4 className="font-semibold text-background text-sm mb-3">Product</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#features" className="hover:text-background transition-colors">Features</a></li>
-              <li><a href="#pricing" className="hover:text-background transition-colors">Pricing</a></li>
-              <li><a href="#faq" className="hover:text-background transition-colors">FAQ</a></li>
+              <li><a href="/#features" className="hover:text-background transition-colors">Features</a></li>
+              <li><Link to="/pricing" className="hover:text-background transition-colors">Pricing</Link></li>
+              <li><a href="/#faq" className="hover:text-background transition-colors">FAQ</a></li>
             </ul>
           </div>
 
