@@ -304,6 +304,48 @@ export type Database = {
         }
         Relationships: []
       }
+      properties_enriched: {
+        Row: {
+          contact_name: string | null
+          contact_notes: string | null
+          contact_phone_override: string | null
+          created_at: string
+          id: string
+          internal_tags: string[] | null
+          leasing_email: string | null
+          place_id: string
+          secondary_email: string | null
+          updated_at: string
+          verified_email: boolean
+        }
+        Insert: {
+          contact_name?: string | null
+          contact_notes?: string | null
+          contact_phone_override?: string | null
+          created_at?: string
+          id?: string
+          internal_tags?: string[] | null
+          leasing_email?: string | null
+          place_id: string
+          secondary_email?: string | null
+          updated_at?: string
+          verified_email?: boolean
+        }
+        Update: {
+          contact_name?: string | null
+          contact_notes?: string | null
+          contact_phone_override?: string | null
+          created_at?: string
+          id?: string
+          internal_tags?: string[] | null
+          leasing_email?: string | null
+          place_id?: string
+          secondary_email?: string | null
+          updated_at?: string
+          verified_email?: boolean
+        }
+        Relationships: []
+      }
       property_contacts: {
         Row: {
           contact_email: string | null
@@ -352,6 +394,57 @@ export type Database = {
           property_website?: string | null
           source?: string
           verified?: boolean
+        }
+        Relationships: []
+      }
+      property_floorplans: {
+        Row: {
+          baths: number | null
+          beds: number | null
+          created_at: string
+          id: string
+          is_active: boolean
+          is_all_floorplans: boolean
+          label: string
+          place_id: string
+          rent_max: number | null
+          rent_min: number | null
+          sort_order: number
+          sqft_max: number | null
+          sqft_min: number | null
+          url: string
+        }
+        Insert: {
+          baths?: number | null
+          beds?: number | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_all_floorplans?: boolean
+          label: string
+          place_id: string
+          rent_max?: number | null
+          rent_min?: number | null
+          sort_order?: number
+          sqft_max?: number | null
+          sqft_min?: number | null
+          url: string
+        }
+        Update: {
+          baths?: number | null
+          beds?: number | null
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          is_all_floorplans?: boolean
+          label?: string
+          place_id?: string
+          rent_max?: number | null
+          rent_min?: number | null
+          sort_order?: number
+          sqft_max?: number | null
+          sqft_min?: number | null
+          url?: string
         }
         Relationships: []
       }

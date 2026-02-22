@@ -12,6 +12,7 @@ import ContactPropertyModal from "@/components/property/ContactPropertyModal";
 import ContactFeedbackModal from "@/components/property/ContactFeedbackModal";
 import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
+import FloorplansButton from "@/components/property/FloorplansButton";
 
 interface Listing {
   place_id: string;
@@ -46,7 +47,17 @@ const PropertyDetails = () => {
   useEffect(() => {
     if (!listing) return;
     const lookup = async () => {
-      // Look up by place_id first, then by property_name
+      // First check enriched data for leasing_email
+      const { data: enriched } = await supabase
+        .from("properties_enriched" as any)
+        .select("leasing_email, verified_email")
+        .eq("place_id", listing.place_id)
+        .maybeSingle();
+      if (enriched && (enriched as any).leasing_email) {
+        setPropertyEmail((enriched as any).leasing_email);
+        return;
+      }
+      // Fallback to property_contacts
       const { data } = await supabase
         .from("property_contacts")
         .select("contact_email")
@@ -240,10 +251,11 @@ const PropertyDetails = () => {
 
       {/* Sticky Actions */}
       <div className="sticky bottom-16 md:bottom-0 bg-background/90 backdrop-blur-lg border-t border-border p-4 -mx-6 mt-4">
-        <div className="flex gap-2 max-w-4xl mx-auto">
+        <div className="flex gap-2 max-w-4xl mx-auto flex-wrap">
           <Button onClick={saveHome} variant="outline" className="flex-1 rounded-full">
             <Heart size={16} className="mr-1" /> Save
           </Button>
+          <FloorplansButton placeId={listing.place_id} />
           <Button onClick={handleContact} className="flex-[2] rounded-full bg-gradient-primary text-primary-foreground">
             <Mail size={16} className="mr-1" /> Contact Property
           </Button>

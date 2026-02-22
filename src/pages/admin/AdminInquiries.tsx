@@ -11,8 +11,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import AdminLayout from "@/components/layout/AdminLayout";
-import { Navigate } from "react-router-dom";
-import { Search, Mail, Phone, Globe, ExternalLink, MessageSquare } from "lucide-react";
+import { Navigate, useNavigate } from "react-router-dom";
+import { Search, Mail, Phone, Globe, ExternalLink, MessageSquare, Building, LayoutGrid } from "lucide-react";
 
 interface Inquiry {
   id: string;
@@ -41,6 +41,7 @@ const AdminInquiries = () => {
   const { user } = useAuth();
   const { isStaff, isAdmin, loading: roleLoading } = useUserRole();
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [inquiries, setInquiries] = useState<Inquiry[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -162,7 +163,12 @@ const AdminInquiries = () => {
                     {new Date(inq.created_at).toLocaleDateString()} · {inq.contact_email_used || "No email"}
                   </p>
                 </div>
-                <div className="flex gap-1 shrink-0">
+                <div className="flex gap-1 shrink-0 flex-wrap">
+                  {isAdmin && (
+                    <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); navigate("/admin/listings"); }} title="Open in Listings Console">
+                      <Building size={14} />
+                    </Button>
+                  )}
                   {inq.contact_status === "no_contact" && (
                     <Button size="sm" variant="outline" onClick={() => { setFindContactDialog(inq); setContactForm({ email: "", phone: "", website: "", form_url: "" }); }}>
                       Find Contact

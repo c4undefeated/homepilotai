@@ -32,9 +32,20 @@ const CheckAvailabilityContent = ({ propertyName, propertyAddress, propertyEmail
     if (!consent || (!selected.length && !useOther)) return;
     const allTopics = [...selected, ...(useOther && customMsg ? [customMsg] : [])].join("\n- ");
     const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(propertyAddress)}`;
+    
+    // Check for last viewed floorplan
+    let floorplanContext = "";
+    try {
+      const lastFp = sessionStorage.getItem("lastViewedFloorplan");
+      if (lastFp) {
+        const fp = JSON.parse(lastFp);
+        floorplanContext = `\n\nInterested in:\n${fp.label}\nFloorplan link:\n${fp.url}\n`;
+      }
+    } catch {}
+    
     const subject = encodeURIComponent(`Availability Inquiry — ${propertyName}`);
     const body = encodeURIComponent(
-      `Hello ${propertyName} Team,\n\nI found your property on LivifyHome and I'm interested in availability.\n\nProperty:\n${propertyName}\n${propertyAddress}\nGoogle Maps: ${mapsLink}\n\nMy Questions:\n- ${allTopics}\n\nMove-in timeframe:\n${moveTimeframe}\n\nThank you.\nSent via LivifyHome`
+      `Hello ${propertyName} Team,\n\nI found your property on LivifyHome and I'm interested in availability.\n\nProperty:\n${propertyName}\n${propertyAddress}\nGoogle Maps: ${mapsLink}\n\nMy Questions:\n- ${allTopics}\n\nMove-in timeframe:\n${moveTimeframe}${floorplanContext}\n\nThank you.\nSent via LivifyHome`
     );
     const email = propertyEmail || "";
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, "_blank");

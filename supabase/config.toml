@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.moving-checklist]
 verify_jwt = false
+
+[functions.admin-property-search]
+verify_jwt = false
