@@ -23,7 +23,7 @@ const Privacy = () => (
         </ul>
 
         <h2 className="text-lg font-semibold text-foreground mt-8">Payments</h2>
-        <p>Payments are processed by third-party providers such as Paddle. LivifyHome does not store full payment details.</p>
+        <p>Payments are processed by third-party providers such as Stripe. LivifyHome does not store full payment details.</p>
 
         <h2 className="text-lg font-semibold text-foreground mt-8">Data Sharing</h2>
         <p>We do not sell personal data. Data may be shared with trusted providers for hosting, analytics, payments, and email delivery.</p>

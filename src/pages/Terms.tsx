@@ -23,7 +23,7 @@ const Terms = () => (
           <li>Cancellation stops future billing but does not refund prior charges</li>
           <li>Access continues until the end of the billing period</li>
         </ul>
-        <p>Payments are processed by third-party providers such as Paddle.</p>
+        <p>Payments are processed by third-party providers such as Stripe.</p>
 
         <h2 className="text-lg font-semibold text-foreground mt-8">No Professional Advice</h2>
         <p>LivifyHome provides informational tools only. Users must independently verify housing, lease, and financial decisions.</p>
