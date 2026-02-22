@@ -30,6 +30,8 @@ import Compare from "./pages/Compare";
 import Onboarding from "./pages/Onboarding";
 import Settings from "./pages/Settings";
 import BillingUpgrade from "./pages/BillingUpgrade";
+import BillingSuccess from "./pages/BillingSuccess";
+import BillingCancel from "./pages/BillingCancel";
 import NotFound from "./pages/NotFound";
 import Terms from "./pages/Terms";
 import Privacy from "./pages/Privacy";
@@ -104,6 +106,8 @@ const App = () => (
             <Route path="/compare" element={<ProtectedRoute><Compare /></ProtectedRoute>} />
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/billing/upgrade" element={<ProtectedRoute><BillingUpgrade /></ProtectedRoute>} />
+            <Route path="/billing/success" element={<ProtectedRoute><BillingSuccess /></ProtectedRoute>} />
+            <Route path="/billing/cancel" element={<BillingCancel />} />
             <Route path="/admin" element={<ProtectedRoute><AdminOverview /></ProtectedRoute>} />
             <Route path="/admin/users" element={<ProtectedRoute><AdminUsers /></ProtectedRoute>} />
             <Route path="/admin/support" element={<ProtectedRoute><AdminSupportTeam /></ProtectedRoute>} />
