@@ -1,8 +1,8 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Check, Crown, ArrowLeft } from "lucide-react";
+import { useLemonCheckout } from "@/hooks/useLemonCheckout";
 
 const included = [
   "Applications Pipeline & Tour Planner",
@@ -14,7 +14,7 @@ const included = [
 ];
 
 const BillingUpgrade = () => {
-  const [showMessage, setShowMessage] = useState(false);
+  const { openCheckout } = useLemonCheckout();
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
@@ -44,19 +44,12 @@ const BillingUpgrade = () => {
           ))}
         </ul>
 
-        {showMessage ? (
-          <div className="rounded-xl bg-primary/5 border border-primary/20 p-4 text-center">
-            <p className="text-sm text-foreground font-medium">Checkout is being finalized.</p>
-            <p className="text-xs text-muted-foreground mt-1">Please check back shortly.</p>
-          </div>
-        ) : (
-          <Button
-            onClick={() => setShowMessage(true)}
-            className="w-full bg-gradient-primary text-primary-foreground h-12 rounded-xl text-base font-semibold"
-          >
-            Continue to Secure Checkout
-          </Button>
-        )}
+        <Button
+          onClick={openCheckout}
+          className="w-full bg-gradient-primary text-primary-foreground h-12 rounded-xl text-base font-semibold"
+        >
+          Continue to Secure Checkout
+        </Button>
       </Card>
     </div>
   );

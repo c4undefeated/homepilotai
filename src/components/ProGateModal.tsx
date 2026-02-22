@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Check, Crown } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLemonCheckout } from "@/hooks/useLemonCheckout";
 
 const features = [
   "Unlimited property inquiries",
@@ -20,7 +20,7 @@ interface ProGateModalProps {
 }
 
 const ProGateModal = ({ open, onOpenChange }: ProGateModalProps) => {
-  const navigate = useNavigate();
+  const { openCheckout } = useLemonCheckout();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -51,7 +51,7 @@ const ProGateModal = ({ open, onOpenChange }: ProGateModalProps) => {
 
         <div className="flex flex-col gap-2">
           <Button
-            onClick={() => { onOpenChange(false); navigate("/billing/upgrade"); }}
+            onClick={() => { onOpenChange(false); openCheckout(); }}
             className="w-full bg-gradient-primary text-primary-foreground h-11 rounded-xl font-semibold"
           >
             Upgrade to Pro

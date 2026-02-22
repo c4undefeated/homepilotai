@@ -10,6 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Settings as SettingsIcon, Save, Loader2, CreditCard, Crown } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useLemonCheckout } from "@/hooks/useLemonCheckout";
 import AppShell from "@/components/layout/AppShell";
 
 const BED_OPTIONS = ["Studio", "1 Bedroom", "2 Bedrooms", "3 Bedrooms", "4+ Bedrooms"];
@@ -24,6 +25,7 @@ const Settings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { plan, status, renewalDate, isPro } = useSubscription();
+  const { openCheckout } = useLemonCheckout();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -130,11 +132,9 @@ const Settings = () => {
         )}
 
         {!isPro ? (
-          <Link to="/billing/upgrade">
-            <Button className="bg-gradient-primary text-primary-foreground rounded-xl font-semibold">
-              <Crown size={16} className="mr-2" /> Upgrade to Pro — $6/mo
-            </Button>
-          </Link>
+          <Button onClick={openCheckout} className="bg-gradient-primary text-primary-foreground rounded-xl font-semibold">
+            <Crown size={16} className="mr-2" /> Upgrade to Pro — $6/mo
+          </Button>
         ) : (
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled className="rounded-xl">

@@ -14,8 +14,8 @@ interface UserProfile {
   subscription_plan: string;
   subscription_status: string;
   subscription_renewal_date: string | null;
-  paddle_customer_id: string | null;
-  paddle_subscription_id: string | null;
+  lemonsqueezy_customer_id: string | null;
+  lemonsqueezy_subscription_id: string | null;
 }
 
 const Admin = () => {
@@ -136,8 +136,8 @@ const Admin = () => {
                 <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                   <p>Status: <span className="text-foreground">{p.subscription_status}</span></p>
                   <p>Renewal: <span className="text-foreground">{p.subscription_renewal_date || "—"}</span></p>
-                  <p>Paddle Customer: <span className="text-foreground font-mono">{p.paddle_customer_id || "—"}</span></p>
-                  <p>Paddle Sub: <span className="text-foreground font-mono">{p.paddle_subscription_id || "—"}</span></p>
+                  <p>LS Customer: <span className="text-foreground font-mono">{p.lemonsqueezy_customer_id || "—"}</span></p>
+                  <p>LS Sub: <span className="text-foreground font-mono">{p.lemonsqueezy_subscription_id || "—"}</span></p>
                 </div>
               </Card>
             ))}
