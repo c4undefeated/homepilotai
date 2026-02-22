@@ -8,6 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
+import { useLemonCheckout } from "@/hooks/useLemonCheckout";
 
 const plans = [
   {
@@ -44,7 +45,7 @@ const plans = [
       "Priority support",
     ],
     cta: "Upgrade to Pro",
-    ctaAction: "paddle" as const,
+    ctaAction: "checkout" as const,
     icon: Crown,
     popular: true,
   },
@@ -75,25 +76,24 @@ const faqs = [
   },
   {
     q: "How does billing work?",
-    a: "Pro is billed monthly through our payment partner Paddle. You can manage your subscription from Settings.",
+    a: "Pro is billed monthly through our secure payment partner. You can manage your subscription from Settings.",
   },
   {
     q: "What payment methods are accepted?",
-    a: "We accept all major credit/debit cards and PayPal via Paddle's secure checkout.",
+    a: "We accept all major credit/debit cards via our secure checkout.",
   },
 ];
 
 const Pricing = () => {
   const [agreed, setAgreed] = useState(false);
+  const { openCheckout } = useLemonCheckout();
 
   const handleUpgrade = () => {
     if (!agreed) {
       toast.error("Please agree to the terms before proceeding.");
       return;
     }
-    toast.info("Checkout initializing…", { description: "Paddle checkout will open shortly." });
-    // Paddle checkout will be triggered here once configured.
-    // Paddle.Checkout.open({ items: [{ priceId: PADDLE_PRO_PRICE_ID }] });
+    openCheckout();
   };
 
   return (
@@ -151,7 +151,7 @@ const Pricing = () => {
                     </li>
                   ))}
                 </ul>
-                {plan.ctaAction === "signup" ? (
+              {plan.ctaAction === "signup" ? (
                   <Link to="/signup">
                     <Button variant="hero-outline" className="w-full" size="lg">
                       {plan.cta}

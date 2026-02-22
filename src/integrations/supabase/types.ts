@@ -62,6 +62,39 @@ export type Database = {
         }
         Relationships: []
       }
+      billing_events: {
+        Row: {
+          created_at: string
+          customer_id: string | null
+          event_type: string
+          id: string
+          payload: Json
+          processed: boolean
+          subscription_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id?: string | null
+          event_type: string
+          id?: string
+          payload?: Json
+          processed?: boolean
+          subscription_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json
+          processed?: boolean
+          subscription_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       bills: {
         Row: {
           amount: number
@@ -244,15 +277,17 @@ export type Database = {
           beds_preference: string | null
           budget_max: number | null
           created_at: string
+          current_period_end: string | null
           display_name: string | null
           id: string
           is_disabled: boolean
           journey_stage: string | null
+          lemonsqueezy_customer_id: string | null
+          lemonsqueezy_subscription_id: string | null
           lifestyle_preferences: string[] | null
           onboarding_completed: boolean
-          paddle_customer_id: string | null
-          paddle_subscription_id: string | null
           preferred_location: string | null
+          pro_since: string | null
           property_type_preferences: string[] | null
           subscription_plan: string
           subscription_renewal_date: string | null
@@ -265,15 +300,17 @@ export type Database = {
           beds_preference?: string | null
           budget_max?: number | null
           created_at?: string
+          current_period_end?: string | null
           display_name?: string | null
           id?: string
           is_disabled?: boolean
           journey_stage?: string | null
+          lemonsqueezy_customer_id?: string | null
+          lemonsqueezy_subscription_id?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
-          paddle_customer_id?: string | null
-          paddle_subscription_id?: string | null
           preferred_location?: string | null
+          pro_since?: string | null
           property_type_preferences?: string[] | null
           subscription_plan?: string
           subscription_renewal_date?: string | null
@@ -286,15 +323,17 @@ export type Database = {
           beds_preference?: string | null
           budget_max?: number | null
           created_at?: string
+          current_period_end?: string | null
           display_name?: string | null
           id?: string
           is_disabled?: boolean
           journey_stage?: string | null
+          lemonsqueezy_customer_id?: string | null
+          lemonsqueezy_subscription_id?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
-          paddle_customer_id?: string | null
-          paddle_subscription_id?: string | null
           preferred_location?: string | null
+          pro_since?: string | null
           property_type_preferences?: string[] | null
           subscription_plan?: string
           subscription_renewal_date?: string | null
