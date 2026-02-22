@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import Navbar from "@/components/landing/Navbar";
 import Footer from "@/components/landing/Footer";
-import { useLemonCheckout } from "@/hooks/useLemonCheckout";
+import { useStripeCheckout } from "@/hooks/useStripeCheckout";
 
 const plans = [
   {
@@ -76,17 +76,17 @@ const faqs = [
   },
   {
     q: "How does billing work?",
-    a: "Pro is billed monthly through our secure payment partner. You can manage your subscription from Settings.",
+    a: "Pro is billed monthly through Stripe, our secure payment partner. You can manage your subscription from Settings.",
   },
   {
     q: "What payment methods are accepted?",
-    a: "We accept all major credit/debit cards via our secure checkout.",
+    a: "We accept all major credit/debit cards via Stripe's secure checkout.",
   },
 ];
 
 const Pricing = () => {
   const [agreed, setAgreed] = useState(false);
-  const { openCheckout } = useLemonCheckout();
+  const { openCheckout } = useStripeCheckout();
 
   const handleUpgrade = () => {
     if (!agreed) {

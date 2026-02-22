@@ -9,8 +9,7 @@ import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
 import { Settings as SettingsIcon, Save, Loader2, CreditCard, Crown } from "lucide-react";
-import { Link } from "react-router-dom";
-import { useLemonCheckout } from "@/hooks/useLemonCheckout";
+import { useStripeCheckout } from "@/hooks/useStripeCheckout";
 import AppShell from "@/components/layout/AppShell";
 
 const BED_OPTIONS = ["Studio", "1 Bedroom", "2 Bedrooms", "3 Bedrooms", "4+ Bedrooms"];
@@ -25,7 +24,7 @@ const Settings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const { plan, status, renewalDate, isPro } = useSubscription();
-  const { openCheckout } = useLemonCheckout();
+  const { openCheckout } = useStripeCheckout();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -137,17 +136,19 @@ const Settings = () => {
           </Button>
         ) : (
           <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled className="rounded-xl">
+            <Button
+              variant="outline"
+              size="sm"
+              className="rounded-xl"
+              onClick={() => window.open("https://billing.stripe.com/p/login/test_placeholder", "_blank")}
+            >
               Manage Subscription
-            </Button>
-            <Button variant="outline" size="sm" disabled className="rounded-xl text-destructive">
-              Cancel
             </Button>
           </div>
         )}
 
         {isPro && (
-          <p className="text-xs text-muted-foreground mt-2">Subscription management coming soon.</p>
+          <p className="text-xs text-muted-foreground mt-2">Manage your subscription via the Stripe customer portal.</p>
         )}
       </Card>
 

@@ -16,8 +16,8 @@ interface SubProfile {
   subscription_plan: string;
   subscription_status: string;
   subscription_renewal_date: string | null;
-  lemonsqueezy_customer_id: string | null;
-  lemonsqueezy_subscription_id: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
   current_period_end: string | null;
   pro_since: string | null;
 }
@@ -33,7 +33,7 @@ const AdminSubscriptions = () => {
     const fetch = async () => {
       const { data } = await supabase
         .from("profiles")
-        .select("user_id, display_name, subscription_plan, subscription_status, subscription_renewal_date, lemonsqueezy_customer_id, lemonsqueezy_subscription_id, current_period_end, pro_since")
+        .select("user_id, display_name, subscription_plan, subscription_status, subscription_renewal_date, stripe_customer_id, stripe_subscription_id, current_period_end, pro_since")
         .order("created_at", { ascending: false });
       if (data) setProfiles(data as SubProfile[]);
       setLoading(false);
@@ -83,8 +83,8 @@ const AdminSubscriptions = () => {
               <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground mb-3">
                 <p>Status: <span className="text-foreground">{p.subscription_status}</span></p>
                 <p>Renewal: <span className="text-foreground">{p.subscription_renewal_date || "—"}</span></p>
-                <p>LS Customer: <span className="text-foreground font-mono">{p.lemonsqueezy_customer_id || "—"}</span></p>
-                <p>LS Sub: <span className="text-foreground font-mono">{p.lemonsqueezy_subscription_id || "—"}</span></p>
+                <p>Stripe Customer: <span className="text-foreground font-mono">{p.stripe_customer_id || "—"}</span></p>
+                <p>Stripe Sub: <span className="text-foreground font-mono">{p.stripe_subscription_id || "—"}</span></p>
                 <p>Pro Since: <span className="text-foreground">{p.pro_since ? new Date(p.pro_since).toLocaleDateString() : "—"}</span></p>
                 <p>Period End: <span className="text-foreground">{p.current_period_end ? new Date(p.current_period_end).toLocaleDateString() : "—"}</span></p>
               </div>

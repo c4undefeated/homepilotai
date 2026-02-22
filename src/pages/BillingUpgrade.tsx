@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Check, Crown, ArrowLeft } from "lucide-react";
-import { useLemonCheckout } from "@/hooks/useLemonCheckout";
+import { useStripeCheckout } from "@/hooks/useStripeCheckout";
 
 const included = [
   "Applications Pipeline & Tour Planner",
@@ -14,7 +14,7 @@ const included = [
 ];
 
 const BillingUpgrade = () => {
-  const { openCheckout } = useLemonCheckout();
+  const { openCheckout } = useStripeCheckout();
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">

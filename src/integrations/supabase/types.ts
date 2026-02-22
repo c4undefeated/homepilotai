@@ -282,13 +282,13 @@ export type Database = {
           id: string
           is_disabled: boolean
           journey_stage: string | null
-          lemonsqueezy_customer_id: string | null
-          lemonsqueezy_subscription_id: string | null
           lifestyle_preferences: string[] | null
           onboarding_completed: boolean
           preferred_location: string | null
           pro_since: string | null
           property_type_preferences: string[] | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
           subscription_plan: string
           subscription_renewal_date: string | null
           subscription_status: string
@@ -305,13 +305,13 @@ export type Database = {
           id?: string
           is_disabled?: boolean
           journey_stage?: string | null
-          lemonsqueezy_customer_id?: string | null
-          lemonsqueezy_subscription_id?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
           preferred_location?: string | null
           pro_since?: string | null
           property_type_preferences?: string[] | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_plan?: string
           subscription_renewal_date?: string | null
           subscription_status?: string
@@ -328,13 +328,13 @@ export type Database = {
           id?: string
           is_disabled?: boolean
           journey_stage?: string | null
-          lemonsqueezy_customer_id?: string | null
-          lemonsqueezy_subscription_id?: string | null
           lifestyle_preferences?: string[] | null
           onboarding_completed?: boolean
           preferred_location?: string | null
           pro_since?: string | null
           property_type_preferences?: string[] | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
           subscription_plan?: string
           subscription_renewal_date?: string | null
           subscription_status?: string
