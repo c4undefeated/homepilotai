@@ -1,12 +1,13 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Home, ClipboardList, Truck, LayoutDashboard, Search, FileText, Heart, CheckCircle2 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import AppShell from "@/components/layout/AppShell";
 import { useJourneyStage } from "@/hooks/useJourneyStage";
+import { toast } from "sonner";
 
 const journeySteps = [
   { key: "search", label: "Search", icon: Search },
@@ -20,9 +21,34 @@ const journeySteps = [
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { stage } = useJourneyStage();
   const [stats, setStats] = useState({ savedHomes: 0, applications: 0, tours: 0, approved: 0, movingTasks: 0, movingDone: 0 });
   const [journeyStage, setJourneyStage] = useState(0);
+
+  // Handle Stripe payment=success redirect
+  useEffect(() => {
+    if (!user) return;
+    if (searchParams.get("payment") !== "success") return;
+
+    // Remove the query param
+    setSearchParams({}, { replace: true });
+
+    // Call verify-payment to confirm upgrade
+    const verify = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("verify-payment");
+        if (data?.is_pro) {
+          toast.success("Welcome to LivifyHome Pro! 🎉");
+        } else {
+          toast.info("Payment received — your Pro access will activate shortly.");
+        }
+      } catch {
+        toast.info("Payment received — your Pro access will activate shortly.");
+      }
+    };
+    verify();
+  }, [user, searchParams, setSearchParams]);
 
   useEffect(() => {
     if (!user) return;
@@ -64,14 +90,12 @@ const Dashboard = () => {
 
   const progressPct = Math.round((journeyStage / journeySteps.length) * 100);
 
-  // Build quick actions based on journey stage
   const quickActions = [
     { icon: Search, label: "Find Homes", description: "AI-powered home search", color: "bg-primary/10 text-primary", path: "/home-finder" },
     { icon: Heart, label: "Favorites", description: `${stats.savedHomes} saved homes`, color: "bg-destructive/10 text-destructive", path: "/favorites" },
     { icon: ClipboardList, label: "Applications", description: `${stats.applications} in pipeline`, color: "bg-accent/10 text-accent", path: "/applications" },
   ];
 
-  // Progressive actions based on journey stage
   if (stage === "applying" || stage === "approved") {
     quickActions.push({ icon: Truck, label: "Moving Planner", description: "Plan your move", color: "bg-primary/10 text-primary", path: "/moving-planner" });
   }
@@ -89,7 +113,6 @@ const Dashboard = () => {
         <p className="text-muted-foreground mt-1">Here's your renting overview</p>
       </div>
 
-      {/* Celebration banner for approved stage */}
       {stage === "approved" && (
         <Card className="p-4 mb-6 bg-accent/10 border-accent/20">
           <p className="text-sm font-semibold text-accent text-center">
@@ -98,7 +121,6 @@ const Dashboard = () => {
         </Card>
       )}
 
-      {/* Journey Progress */}
       <Card className="p-5 mb-6">
         <div className="flex items-center justify-between mb-3">
           <h2 className="font-display font-semibold text-foreground text-sm">Home Journey Progress</h2>
@@ -129,7 +151,6 @@ const Dashboard = () => {
         </div>
       </Card>
 
-      {/* Quick Stats */}
       <div className="grid grid-cols-3 gap-3 mb-6">
         <Card className="p-3 text-center">
           <p className="text-2xl font-display font-bold text-primary">{stats.savedHomes}</p>
@@ -145,7 +166,6 @@ const Dashboard = () => {
         </Card>
       </div>
 
-      {/* Quick Actions */}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         {quickActions.map((action) => (
           <button

@@ -1,13 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { Crown } from "lucide-react";
-import { useLemonCheckout } from "@/hooks/useLemonCheckout";
+import { useStripeCheckout } from "@/hooks/useStripeCheckout";
 
 interface ProGateBannerProps {
   message?: string;
 }
 
 const ProGateBanner = ({ message = "Pro feature — upgrade to track applications, plan tours, and manage rent." }: ProGateBannerProps) => {
-  const { openCheckout } = useLemonCheckout();
+  const { openCheckout } = useStripeCheckout();
 
   return (
     <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 text-center">

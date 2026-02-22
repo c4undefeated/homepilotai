@@ -15,7 +15,6 @@ serve(async (req) => {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 
-    // Get the user from the auth header
     const authHeader = req.headers.get("authorization");
     if (!authHeader) {
       return new Response(JSON.stringify({ error: "Not authenticated" }), {
@@ -36,23 +35,30 @@ serve(async (req) => {
       });
     }
 
-    // Build the Lemon Squeezy checkout URL with user mapping
-    // The variant/product checkout URL with custom data for user mapping
-    const checkoutBaseUrl = "https://livifyhome.lemonsqueezy.com/checkout/buy/94707e71-9006-47bd-9c9d-3848cea18ec2";
-    
-    const params = new URLSearchParams({
-      "checkout[custom][user_id]": user.id,
-      "checkout[email]": user.email || "",
-      "embed": "1",
-    });
+    // Poll up to 5 times with 1s delay
+    for (let i = 0; i < 5; i++) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("subscription_plan, subscription_status")
+        .eq("user_id", user.id)
+        .single();
 
-    const checkoutUrl = `${checkoutBaseUrl}?${params.toString()}`;
+      if (data?.subscription_plan === "pro" && data?.subscription_status === "active") {
+        return new Response(JSON.stringify({ is_pro: true }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
 
-    return new Response(JSON.stringify({ checkout_url: checkoutUrl }), {
+      if (i < 4) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+      }
+    }
+
+    return new Response(JSON.stringify({ is_pro: false, message: "Not yet upgraded. Webhook may still be processing." }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
-    console.error("Create checkout error:", error);
+    console.error("Verify payment error:", error);
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

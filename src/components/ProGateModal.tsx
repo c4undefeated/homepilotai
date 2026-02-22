@@ -1,7 +1,7 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Check, Crown } from "lucide-react";
-import { useLemonCheckout } from "@/hooks/useLemonCheckout";
+import { useStripeCheckout } from "@/hooks/useStripeCheckout";
 
 const features = [
   "Unlimited property inquiries",
@@ -20,7 +20,7 @@ interface ProGateModalProps {
 }
 
 const ProGateModal = ({ open, onOpenChange }: ProGateModalProps) => {
-  const { openCheckout } = useLemonCheckout();
+  const { openCheckout } = useStripeCheckout();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

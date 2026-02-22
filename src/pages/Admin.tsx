@@ -14,8 +14,8 @@ interface UserProfile {
   subscription_plan: string;
   subscription_status: string;
   subscription_renewal_date: string | null;
-  lemonsqueezy_customer_id: string | null;
-  lemonsqueezy_subscription_id: string | null;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
 }
 
 const Admin = () => {
@@ -39,7 +39,7 @@ const Admin = () => {
   const fetchData = async () => {
     const { data: profs } = await supabase.from("profiles").select("*").order("created_at", { ascending: false });
     if (profs) {
-      setProfiles(profs as UserProfile[]);
+      setProfiles(profs as unknown as UserProfile[]);
       const week = new Date();
       week.setDate(week.getDate() - 7);
       const proUsers = profs.filter(p => (p as any).subscription_plan === "pro" && (p as any).subscription_status === "active");
@@ -136,8 +136,8 @@ const Admin = () => {
                 <div className="grid grid-cols-2 gap-2 text-xs text-muted-foreground">
                   <p>Status: <span className="text-foreground">{p.subscription_status}</span></p>
                   <p>Renewal: <span className="text-foreground">{p.subscription_renewal_date || "—"}</span></p>
-                  <p>LS Customer: <span className="text-foreground font-mono">{p.lemonsqueezy_customer_id || "—"}</span></p>
-                  <p>LS Sub: <span className="text-foreground font-mono">{p.lemonsqueezy_subscription_id || "—"}</span></p>
+                  <p>Stripe Customer: <span className="text-foreground font-mono">{p.stripe_customer_id || "—"}</span></p>
+                  <p>Stripe Sub: <span className="text-foreground font-mono">{p.stripe_subscription_id || "—"}</span></p>
                 </div>
               </Card>
             ))}
