@@ -29,9 +29,19 @@ const ScheduleTourContent = ({ propertyName, propertyAddress, propertyEmail, onD
     const userName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "Renter";
     const userEmail = user?.email || "";
     const mapsLink = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(propertyAddress)}`;
+    
+    let floorplanContext = "";
+    try {
+      const lastFp = sessionStorage.getItem("lastViewedFloorplan");
+      if (lastFp) {
+        const fp = JSON.parse(lastFp);
+        floorplanContext = `\n\nInterested in:\n${fp.label}\nFloorplan link:\n${fp.url}\n`;
+      }
+    } catch {}
+    
     const subject = encodeURIComponent(`Tour Request — ${propertyName}`);
     const body = encodeURIComponent(
-      `Hello ${propertyName} Team,\n\nI would like to schedule a tour.\n\nProperty:\n${propertyName}\n${propertyAddress}\nGoogle Maps: ${mapsLink}\n\nTour Type:\n${tourType}\nPreferred Date:\n${date}\nPreferred Time:\n${time}\n${message ? `\nAdditional Message:\n${message}\n` : ""}\nMy Name:\n${userName}\nMy Email:\n${userEmail}\n\nThank you.\nSent via LivifyHome`
+      `Hello ${propertyName} Team,\n\nI would like to schedule a tour.\n\nProperty:\n${propertyName}\n${propertyAddress}\nGoogle Maps: ${mapsLink}\n\nTour Type:\n${tourType}\nPreferred Date:\n${date}\nPreferred Time:\n${time}\n${message ? `\nAdditional Message:\n${message}\n` : ""}${floorplanContext}\nMy Name:\n${userName}\nMy Email:\n${userEmail}\n\nThank you.\nSent via LivifyHome`
     );
     const email = propertyEmail || "";
     window.open(`mailto:${email}?subject=${subject}&body=${body}`, "_blank");
