@@ -276,6 +276,8 @@ export type Database = {
           avatar_url: string | null
           beds_preference: string | null
           budget_max: number | null
+          car_insurance: number | null
+          car_payment: number | null
           created_at: string
           current_period_end: string | null
           display_name: string | null
@@ -283,10 +285,13 @@ export type Database = {
           is_disabled: boolean
           journey_stage: string | null
           lifestyle_preferences: string[] | null
+          monthly_bills: number | null
+          net_income: number | null
           onboarding_completed: boolean
           preferred_location: string | null
           pro_since: string | null
           property_type_preferences: string[] | null
+          recommended_max_rent: number | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           subscription_plan: string
@@ -299,6 +304,8 @@ export type Database = {
           avatar_url?: string | null
           beds_preference?: string | null
           budget_max?: number | null
+          car_insurance?: number | null
+          car_payment?: number | null
           created_at?: string
           current_period_end?: string | null
           display_name?: string | null
@@ -306,10 +313,13 @@ export type Database = {
           is_disabled?: boolean
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
+          monthly_bills?: number | null
+          net_income?: number | null
           onboarding_completed?: boolean
           preferred_location?: string | null
           pro_since?: string | null
           property_type_preferences?: string[] | null
+          recommended_max_rent?: number | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_plan?: string
@@ -322,6 +332,8 @@ export type Database = {
           avatar_url?: string | null
           beds_preference?: string | null
           budget_max?: number | null
+          car_insurance?: number | null
+          car_payment?: number | null
           created_at?: string
           current_period_end?: string | null
           display_name?: string | null
@@ -329,10 +341,13 @@ export type Database = {
           is_disabled?: boolean
           journey_stage?: string | null
           lifestyle_preferences?: string[] | null
+          monthly_bills?: number | null
+          net_income?: number | null
           onboarding_completed?: boolean
           preferred_location?: string | null
           pro_since?: string | null
           property_type_preferences?: string[] | null
+          recommended_max_rent?: number | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_plan?: string

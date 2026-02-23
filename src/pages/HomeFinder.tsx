@@ -7,10 +7,12 @@ import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
 import ProGateModal from "@/components/ProGateModal";
-import { Search, Heart, MapPin, Bed, Bath, Ruler, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building } from "lucide-react";
+import AffordabilityBadge, { getAffordabilityLevel } from "@/components/AffordabilityBadge";
+import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 
 interface Listing {
@@ -30,6 +32,17 @@ interface Listing {
   match_score: number | null;
 }
 
+const parseRentToNumber = (rentStr: string | null): number | null => {
+  if (!rentStr) return null;
+  // Extract numbers from strings like "$1,200–$1,800/mo" → average
+  const nums = rentStr.match(/[\d,]+/g);
+  if (!nums || nums.length === 0) return null;
+  const parsed = nums.map(n => parseInt(n.replace(/,/g, ""), 10)).filter(n => !isNaN(n));
+  if (parsed.length === 0) return null;
+  if (parsed.length === 1) return parsed[0];
+  return Math.round((parsed[0] + parsed[parsed.length - 1]) / 2);
+};
+
 const HomeFinder = () => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -40,6 +53,26 @@ const HomeFinder = () => {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [showProModal, setShowProModal] = useState(false);
+  const [recommendedMaxRent, setRecommendedMaxRent] = useState<number | null>(null);
+  const [budgetLoaded, setBudgetLoaded] = useState(false);
+  const [filterAffordableOnly, setFilterAffordableOnly] = useState(false);
+  const [filterAffordableStretch, setFilterAffordableStretch] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    const loadBudget = async () => {
+      const { data } = await supabase
+        .from("profiles")
+        .select("recommended_max_rent, budget_max")
+        .eq("user_id", user.id)
+        .single();
+      if (data) {
+        setRecommendedMaxRent(data.recommended_max_rent ?? data.budget_max ?? null);
+      }
+      setBudgetLoaded(true);
+    };
+    loadBudget();
+  }, [user]);
 
   useEffect(() => {
     const autoSearch = (location.state as any)?.autoSearch;
@@ -55,7 +88,7 @@ const HomeFinder = () => {
     try {
       const { data } = await supabase
         .from("profiles")
-        .select("preferred_location, budget_max, beds_preference, lifestyle_preferences")
+        .select("preferred_location, budget_max, beds_preference, lifestyle_preferences, recommended_max_rent")
         .eq("user_id", user.id)
         .single();
       if (!data || !data.preferred_location) return rawQuery;
@@ -65,8 +98,10 @@ const HomeFinder = () => {
       if (data.preferred_location && !rawQuery.toLowerCase().includes(data.preferred_location.toLowerCase())) {
         parts.push(`in ${data.preferred_location}`);
       }
-      if (data.budget_max && !rawQuery.match(/\$\d/)) {
-        parts.push(`under $${data.budget_max}`);
+      // Use recommended_max_rent as budget if available, otherwise budget_max
+      const effectiveBudget = data.recommended_max_rent ?? data.budget_max;
+      if (effectiveBudget && !rawQuery.match(/\$\d/)) {
+        parts.push(`under $${effectiveBudget}`);
       }
       if (data.beds_preference && !rawQuery.match(/bed|studio/i)) {
         parts.push(data.beds_preference);
@@ -137,6 +172,16 @@ const HomeFinder = () => {
     navigate("/applications", { state: { scheduleTour: listing } });
   };
 
+  // Filter listings based on affordability
+  const filteredListings = listings.filter(listing => {
+    if (!filterAffordableOnly && !filterAffordableStretch) return true;
+    const price = parseRentToNumber(listing.estimated_rent);
+    const level = getAffordabilityLevel(price, recommendedMaxRent);
+    if (filterAffordableOnly) return level === "affordable";
+    if (filterAffordableStretch) return level === "affordable" || level === "stretch";
+    return true;
+  });
+
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
@@ -148,7 +193,32 @@ const HomeFinder = () => {
         <p className="text-muted-foreground mt-1">Describe what you're looking for in plain English</p>
       </div>
 
-      <div className="flex gap-2 mb-6">
+      {/* Budget banner */}
+      {budgetLoaded && (
+        <div className="mb-4">
+          {recommendedMaxRent ? (
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-primary/5 border border-primary/15">
+              <Calculator size={18} className="text-primary shrink-0" />
+              <span className="text-sm font-medium text-foreground">
+                Your Rent Budget: <span className="text-primary">${recommendedMaxRent.toLocaleString()}/mo</span>
+              </span>
+              <Button variant="ghost" size="sm" className="ml-auto text-xs h-7" onClick={() => navigate("/affordability")}>
+                <Pencil size={12} className="mr-1" /> Edit
+              </Button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3 p-3 rounded-lg bg-muted border border-border">
+              <Calculator size={18} className="text-muted-foreground shrink-0" />
+              <span className="text-sm text-muted-foreground">Know what you can afford</span>
+              <Button variant="outline" size="sm" className="ml-auto text-xs h-7" onClick={() => navigate("/affordability")}>
+                Set your rent budget
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex gap-2 mb-4">
         <Input
           placeholder='e.g. "2 bed under $1500 near Raleigh, pet friendly"'
           value={query}
@@ -160,6 +230,26 @@ const HomeFinder = () => {
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />}
         </Button>
       </div>
+
+      {/* Affordability filters */}
+      {recommendedMaxRent && listings.length > 0 && (
+        <div className="flex flex-wrap gap-4 mb-4 text-sm">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <Checkbox
+              checked={filterAffordableOnly}
+              onCheckedChange={(v) => { setFilterAffordableOnly(!!v); if (v) setFilterAffordableStretch(false); }}
+            />
+            <span className="text-foreground">Only Affordable</span>
+          </label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <Checkbox
+              checked={filterAffordableStretch}
+              onCheckedChange={(v) => { setFilterAffordableStretch(!!v); if (v) setFilterAffordableOnly(false); }}
+            />
+            <span className="text-foreground">Affordable + Stretch</span>
+          </label>
+        </div>
+      )}
 
       {loading && (
         <div className="grid sm:grid-cols-2 gap-4">
@@ -180,100 +270,112 @@ const HomeFinder = () => {
 
       {!loading && (
         <div className="grid sm:grid-cols-2 gap-4">
-          {listings.map((listing) => (
-            <Card key={listing.place_id} className="overflow-hidden hover:shadow-card-hover transition-all duration-300">
-              {/* Photo */}
-              <div className="h-40 bg-muted relative">
-                {listing.photos?.[0] ? (
-                  <img
-                    src={listing.photos[0]}
-                    alt={listing.title}
-                    className="w-full h-full object-cover"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Building size={48} className="text-muted-foreground/30" />
-                  </div>
-                )}
-              </div>
-
-              <div className="p-5">
-                <div className="flex justify-between items-start mb-2">
-                  <div className="min-w-0 flex-1">
-                    <h3 className="font-display font-semibold text-foreground truncate">{listing.title}</h3>
-                    <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
-                      <MapPin size={14} className="shrink-0" /> <span className="truncate">{listing.address}</span>
-                    </p>
-                  </div>
-                </div>
-
-                <p className="text-sm text-muted-foreground mb-2">
-                  {listing.estimated_rent ? (
-                    <span className="font-medium text-foreground">{listing.estimated_rent} <span className="text-xs text-muted-foreground">(est.)</span></span>
+          {filteredListings.map((listing) => {
+            const rentNum = parseRentToNumber(listing.estimated_rent);
+            return (
+              <Card key={listing.place_id} className="overflow-hidden hover:shadow-card-hover transition-all duration-300">
+                {/* Photo */}
+                <div className="h-40 bg-muted relative">
+                  {listing.photos?.[0] ? (
+                    <img
+                      src={listing.photos[0]}
+                      alt={listing.title}
+                      className="w-full h-full object-cover"
+                      loading="lazy"
+                    />
                   ) : (
-                    "Contact property for pricing"
+                    <div className="w-full h-full flex items-center justify-center">
+                      <Building size={48} className="text-muted-foreground/30" />
+                    </div>
                   )}
-                </p>
+                  {/* Affordability badge overlay */}
+                  <div className="absolute top-2 right-2">
+                    <AffordabilityBadge listingPrice={rentNum} recommendedMaxRent={recommendedMaxRent} />
+                  </div>
+                </div>
 
-                <div className="flex items-center gap-3 text-sm mb-3">
-                  {listing.rating && (
-                    <span className="flex items-center gap-1 text-foreground">
-                      <Star size={14} className="text-yellow-500 fill-yellow-500" />
-                      {listing.rating}
-                      {listing.total_ratings && (
-                        <span className="text-muted-foreground">({listing.total_ratings})</span>
+                <div className="p-5">
+                  <div className="flex justify-between items-start mb-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="font-display font-semibold text-foreground truncate">{listing.title}</h3>
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-0.5">
+                        <MapPin size={14} className="shrink-0" /> <span className="truncate">{listing.address}</span>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 mb-2">
+                    <p className="text-sm text-muted-foreground">
+                      {listing.estimated_rent ? (
+                        <span className="font-medium text-foreground">{listing.estimated_rent} <span className="text-xs text-muted-foreground">(est.)</span></span>
+                      ) : (
+                        "Contact property for pricing"
                       )}
-                    </span>
-                  )}
-                  <a
-                    href={listing.google_maps_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-primary flex items-center gap-1 hover:underline"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <ExternalLink size={12} /> View on Map
-                  </a>
-                </div>
+                    </p>
+                    {rentNum && recommendedMaxRent && (
+                      <span className="text-xs text-muted-foreground">• Budget: ${recommendedMaxRent.toLocaleString()}</span>
+                    )}
+                  </div>
 
-                {/* Desktop: horizontal row */}
-                <div className="hidden md:flex gap-2">
-                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1">
-                    <Heart size={14} className="mr-1 shrink-0" /> Save
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1">
-                    <Eye size={14} className="mr-1 shrink-0" /> Details
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1">
-                    <ClipboardList size={14} className="mr-1 shrink-0" /> Apply
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1">
-                    <Calendar size={14} className="mr-1 shrink-0" /> Tour
-                  </Button>
+                  <div className="flex items-center gap-3 text-sm mb-3">
+                    {listing.rating && (
+                      <span className="flex items-center gap-1 text-foreground">
+                        <Star size={14} className="text-yellow-500 fill-yellow-500" />
+                        {listing.rating}
+                        {listing.total_ratings && (
+                          <span className="text-muted-foreground">({listing.total_ratings})</span>
+                        )}
+                      </span>
+                    )}
+                    <a
+                      href={listing.google_maps_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary flex items-center gap-1 hover:underline"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <ExternalLink size={12} /> View on Map
+                    </a>
+                  </div>
+
+                  {/* Desktop: horizontal row */}
+                  <div className="hidden md:flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-full flex-1">
+                      <Heart size={14} className="mr-1 shrink-0" /> Save
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1">
+                      <Eye size={14} className="mr-1 shrink-0" /> Details
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1">
+                      <ClipboardList size={14} className="mr-1 shrink-0" /> Apply
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1">
+                      <Calendar size={14} className="mr-1 shrink-0" /> Tour
+                    </Button>
+                  </div>
+                  {/* Mobile: 4-column grid */}
+                  <div className="grid grid-cols-4 gap-2 md:hidden">
+                    <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                      <Heart size={16} />
+                      <span className="text-xs leading-tight">Save</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                      <Eye size={16} />
+                      <span className="text-xs leading-tight">Details</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                      <ClipboardList size={16} />
+                      <span className="text-xs leading-tight">Apply</span>
+                    </Button>
+                    <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                      <Calendar size={16} />
+                      <span className="text-xs leading-tight">Tour</span>
+                    </Button>
+                  </div>
                 </div>
-                {/* Mobile: 4-column grid with stacked icon + text */}
-                <div className="grid grid-cols-4 gap-2 md:hidden">
-                  <Button variant="outline" size="sm" onClick={() => saveHome(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
-                    <Heart size={16} />
-                    <span className="text-xs leading-tight">Save</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
-                    <Eye size={16} />
-                    <span className="text-xs leading-tight">Details</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
-                    <ClipboardList size={16} />
-                    <span className="text-xs leading-tight">Apply</span>
-                  </Button>
-                  <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
-                    <Calendar size={16} />
-                    <span className="text-xs leading-tight">Tour</span>
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
 
