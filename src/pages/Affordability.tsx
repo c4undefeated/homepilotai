@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -86,13 +86,13 @@ const Affordability = () => {
   const leftover = income - bills - car - insurance;
   const isNegative = income > 0 && leftover < 0;
 
-  // Live calculation
-  const liveRecommended = (() => {
+  // Live calculation — useMemo ensures recalc on every field change
+  const liveRecommended = useMemo(() => {
     if (!income) return null;
     const budgetA = income * 0.30;
     const budgetB = leftover * 0.50;
     return Math.max(0, Math.round(Math.min(budgetA, budgetB)));
-  })();
+  }, [income, bills, car, insurance, leftover]);
 
   if (loading) {
     return (
