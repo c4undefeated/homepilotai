@@ -7,12 +7,15 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { useContactLimit } from "@/hooks/useContactLimit";
+import { useSafetyScore } from "@/hooks/useSafetyScore";
+import { getScoreStyle } from "@/components/SafetyScoreBadge";
 import ProGateModal from "@/components/ProGateModal";
 import ContactPropertyModal from "@/components/property/ContactPropertyModal";
 import ContactFeedbackModal from "@/components/property/ContactFeedbackModal";
-import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock } from "lucide-react";
+import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock, Shield, ChevronDown } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import FloorplansButton from "@/components/property/FloorplansButton";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface Listing {
   place_id: string;
@@ -44,10 +47,16 @@ const PropertyDetails = () => {
   const [activePhoto, setActivePhoto] = useState(0);
   const listing = location.state?.listing as Listing | undefined;
 
+  const { safety_score, safety_label, loading: safetyLoading } = useSafetyScore(
+    listing?.place_id,
+    listing?.lat,
+    listing?.lng,
+    listing?.address
+  );
+
   useEffect(() => {
     if (!listing) return;
     const lookup = async () => {
-      // First check enriched data for leasing_email
       const { data: enriched } = await supabase
         .from("properties_enriched" as any)
         .select("leasing_email, verified_email")
@@ -57,7 +66,6 @@ const PropertyDetails = () => {
         setPropertyEmail((enriched as any).leasing_email);
         return;
       }
-      // Fallback to property_contacts
       const { data } = await supabase
         .from("property_contacts")
         .select("contact_email")
@@ -113,6 +121,7 @@ const PropertyDetails = () => {
   };
 
   const photos = listing.photos || [];
+  const scoreStyle = safety_score != null ? getScoreStyle(safety_score) : null;
 
   return (
     <AppShell>
@@ -207,6 +216,38 @@ const PropertyDetails = () => {
           <div className="h-48 flex items-center justify-center bg-muted">
             <Building size={48} className="text-muted-foreground/30" />
           </div>
+        )}
+      </Card>
+
+      {/* Safety Score Section */}
+      <Card className="p-5 mb-4">
+        <h2 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
+          <Shield size={18} /> Safety Score
+        </h2>
+        {safetyLoading ? (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Shield size={14} className="animate-pulse" /> Calculating safety score…
+          </div>
+        ) : safety_score != null && scoreStyle ? (
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="text-3xl font-bold text-foreground">{safety_score.toFixed(1)}</span>
+              <span className="text-lg text-muted-foreground">/ 10</span>
+              <Badge className={scoreStyle.className}>{scoreStyle.label}</Badge>
+            </div>
+            <Collapsible>
+              <CollapsibleTrigger className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+                <ChevronDown size={14} /> How this score is calculated
+              </CollapsibleTrigger>
+              <CollapsibleContent>
+                <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+                  This score is based on local crime trends, population density, walkability indicators, and neighborhood livability data. Scores are updated periodically and may not reflect very recent changes.
+                </p>
+              </CollapsibleContent>
+            </Collapsible>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">Safety score not available for this location.</p>
         )}
       </Card>
 

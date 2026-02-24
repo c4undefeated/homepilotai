@@ -368,6 +368,11 @@ export type Database = {
           internal_tags: string[] | null
           leasing_email: string | null
           place_id: string
+          safety_label: string | null
+          safety_last_updated: string | null
+          safety_override: boolean
+          safety_override_value: number | null
+          safety_score: number | null
           secondary_email: string | null
           updated_at: string
           verified_email: boolean
@@ -381,6 +386,11 @@ export type Database = {
           internal_tags?: string[] | null
           leasing_email?: string | null
           place_id: string
+          safety_label?: string | null
+          safety_last_updated?: string | null
+          safety_override?: boolean
+          safety_override_value?: number | null
+          safety_score?: number | null
           secondary_email?: string | null
           updated_at?: string
           verified_email?: boolean
@@ -394,6 +404,11 @@ export type Database = {
           internal_tags?: string[] | null
           leasing_email?: string | null
           place_id?: string
+          safety_label?: string | null
+          safety_last_updated?: string | null
+          safety_override?: boolean
+          safety_override_value?: number | null
+          safety_score?: number | null
           secondary_email?: string | null
           updated_at?: string
           verified_email?: boolean
