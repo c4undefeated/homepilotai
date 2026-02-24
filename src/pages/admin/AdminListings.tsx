@@ -15,8 +15,9 @@ import AdminLayout from "@/components/layout/AdminLayout";
 import { Navigate } from "react-router-dom";
 import {
   Search, MapPin, Star, Building, Mail, CheckCircle, XCircle,
-  FileText, Plus, Trash2, GripVertical, ExternalLink, Loader2, LayoutGrid
+  FileText, Plus, Trash2, GripVertical, ExternalLink, Loader2, LayoutGrid, Shield
 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 
 interface AdminListing {
   place_id: string;
@@ -44,6 +45,10 @@ interface Enrichment {
   contact_notes: string;
   verified_email: boolean;
   internal_tags: string[];
+  safety_score: number | null;
+  safety_label: string | null;
+  safety_override: boolean;
+  safety_override_value: number | null;
 }
 
 interface Floorplan {
@@ -71,6 +76,10 @@ const emptyEnrichment = (placeId: string): Enrichment => ({
   contact_notes: "",
   verified_email: false,
   internal_tags: [],
+  safety_score: null,
+  safety_label: null,
+  safety_override: false,
+  safety_override_value: null,
 });
 
 const emptyFloorplan = (placeId: string, sortOrder: number): Floorplan => ({
@@ -170,6 +179,8 @@ const AdminListings = () => {
             contact_notes: enrichment.contact_notes || null,
             verified_email: enrichment.verified_email,
             internal_tags: enrichment.internal_tags,
+            safety_override: enrichment.safety_override,
+            safety_override_value: enrichment.safety_override ? enrichment.safety_override_value : null,
           } as any)
           .eq("id", enrichment.id);
         if (error) throw error;
@@ -185,6 +196,8 @@ const AdminListings = () => {
             contact_notes: enrichment.contact_notes || null,
             verified_email: enrichment.verified_email,
             internal_tags: enrichment.internal_tags,
+            safety_override: enrichment.safety_override,
+            safety_override_value: enrichment.safety_override ? enrichment.safety_override_value : null,
           } as any)
           .select()
           .single();
@@ -490,6 +503,48 @@ const AdminListings = () => {
                     {saving ? <Loader2 className="animate-spin mr-1" size={16} /> : null}
                     Save Enrichment
                   </Button>
+                </div>
+              </div>
+
+              {/* Safety Score Override */}
+              <div>
+                <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
+                  <Shield size={14} /> Safety Score
+                </h3>
+                <div className="bg-muted/50 rounded-lg p-3 space-y-3">
+                  {enrichment.safety_score != null && (
+                    <div className="text-sm">
+                      <span className="text-muted-foreground">Calculated Score: </span>
+                      <span className="font-semibold text-foreground">{enrichment.safety_score}</span>
+                      {enrichment.safety_label && (
+                        <span className="text-muted-foreground"> — {enrichment.safety_label}</span>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex items-center gap-3">
+                    <Switch
+                      checked={enrichment.safety_override}
+                      onCheckedChange={c => setEnrichment({ ...enrichment, safety_override: c })}
+                    />
+                    <span className="text-sm text-foreground">Override Safety Score</span>
+                  </div>
+                  {enrichment.safety_override && (
+                    <div>
+                      <label className="text-xs text-muted-foreground">Override Value (0–10)</label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={10}
+                        step={0.1}
+                        value={enrichment.safety_override_value ?? ""}
+                        onChange={e => setEnrichment({
+                          ...enrichment,
+                          safety_override_value: e.target.value ? parseFloat(e.target.value) : null,
+                        })}
+                        className="mt-1 w-32"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 

@@ -14,6 +14,7 @@ import ProGateModal from "@/components/ProGateModal";
 import AffordabilityBadge, { getAffordabilityLevel } from "@/components/AffordabilityBadge";
 import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
+import ListingSafetyBadge from "@/components/ListingSafetyBadge";
 
 interface Listing {
   place_id: string;
@@ -288,9 +289,10 @@ const HomeFinder = () => {
                       <Building size={48} className="text-muted-foreground/30" />
                     </div>
                   )}
-                  {/* Affordability badge overlay */}
-                  <div className="absolute top-2 right-2">
+                  {/* Badges overlay */}
+                  <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                     <AffordabilityBadge listingPrice={rentNum} recommendedMaxRent={recommendedMaxRent} />
+                    <ListingSafetyBadge placeId={listing.place_id} lat={listing.lat} lng={listing.lng} address={listing.address} compact />
                   </div>
                 </div>
 
