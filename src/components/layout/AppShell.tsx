@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings, DollarSign, Users, Calculator } from "lucide-react";
+import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings, DollarSign, Users, Calculator, UserCheck } from "lucide-react";
 import { ReactNode } from "react";
 import ProfileDropdown from "@/components/ProfileDropdown";
 import { useJourneyStage } from "@/hooks/useJourneyStage";
@@ -32,7 +32,13 @@ const AppShell = ({ children }: { children: ReactNode }) => {
     return currentIdx >= requiredIdx;
   });
 
-  const allNavItems = [...baseNav, ...visibleProgressiveNav, { icon: Calculator, label: "Budget", path: "/affordability" }, { icon: Settings, label: "Settings", path: "/settings" }];
+  const allNavItems = [
+    ...baseNav,
+    ...visibleProgressiveNav,
+    { icon: Calculator, label: "Budget", path: "/affordability" },
+    { icon: UserCheck, label: "My Profile", path: "/rental-profile" },
+    { icon: Settings, label: "Settings", path: "/settings" },
+  ];
 
   // For mobile bottom nav, show first 4 base + any unlocked progressive (up to 5 total)
   const mobileNav = [...baseNav, ...visibleProgressiveNav].slice(0, 5);

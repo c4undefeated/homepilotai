@@ -15,6 +15,8 @@ import AffordabilityBadge, { getAffordabilityLevel } from "@/components/Affordab
 import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import ListingSafetyBadge from "@/components/ListingSafetyBadge";
+import ApplicationPacketDialog from "@/components/ApplicationPacketDialog";
+import { useRentalProfile } from "@/hooks/useRentalProfile";
 
 interface Listing {
   place_id: string;
@@ -58,6 +60,9 @@ const HomeFinder = () => {
   const [budgetLoaded, setBudgetLoaded] = useState(false);
   const [filterAffordableOnly, setFilterAffordableOnly] = useState(false);
   const [filterAffordableStretch, setFilterAffordableStretch] = useState(false);
+  const [packetDialogOpen, setPacketDialogOpen] = useState(false);
+  const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
+  const { profile, hasProfile } = useRentalProfile();
 
   useEffect(() => {
     if (!user) return;
@@ -154,14 +159,23 @@ const HomeFinder = () => {
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
   };
 
-  const addToApplications = async (listing: Listing) => {
-    if (!isPro) { setShowProModal(true); return; }
+  const doAddToApplications = async (listing: Listing) => {
     if (!user) return;
     const { error } = await supabase.from("applications").insert({
       user_id: user.id, home_title: listing.title, address: listing.address,
     });
     if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
     else toast({ title: "Added!", description: "Property added to applications" });
+  };
+
+  const handleApply = (listing: Listing) => {
+    if (!isPro) { setShowProModal(true); return; }
+    if (!hasProfile) {
+      navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
+      return;
+    }
+    setSelectedListing(listing);
+    setPacketDialogOpen(true);
   };
 
   const viewDetails = (listing: Listing) => {
@@ -186,6 +200,15 @@ const HomeFinder = () => {
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+      {selectedListing && profile && (
+        <ApplicationPacketDialog
+          open={packetDialogOpen}
+          onOpenChange={setPacketDialogOpen}
+          profile={profile}
+          propertyName={selectedListing.title}
+          onAddToApplications={() => doAddToApplications(selectedListing)}
+        />
+      )}
 
       <div className="mb-6">
         <h1 className="text-2xl font-display font-bold text-foreground flex items-center gap-2">
@@ -348,7 +371,7 @@ const HomeFinder = () => {
                     <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1">
                       <Eye size={14} className="mr-1 shrink-0" /> Details
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-full flex-1">
+                    <Button variant="outline" size="sm" onClick={() => handleApply(listing)} className="rounded-full flex-1">
                       <ClipboardList size={14} className="mr-1 shrink-0" /> Apply
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1">
@@ -365,7 +388,7 @@ const HomeFinder = () => {
                       <Eye size={16} />
                       <span className="text-xs leading-tight">Details</span>
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => addToApplications(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
+                    <Button variant="outline" size="sm" onClick={() => handleApply(listing)} className="rounded-xl h-auto py-2 px-1 flex flex-col items-center gap-1">
                       <ClipboardList size={16} />
                       <span className="text-xs leading-tight">Apply</span>
                     </Button>

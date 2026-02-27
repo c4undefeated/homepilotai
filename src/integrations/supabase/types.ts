@@ -646,6 +646,108 @@ export type Database = {
         }
         Relationships: []
       }
+      rental_profiles: {
+        Row: {
+          user_id: string
+          full_name: string | null
+          phone: string | null
+          email: string | null
+          date_of_birth: string | null
+          employer_name: string | null
+          job_title: string | null
+          monthly_income: number | null
+          employment_type: string | null
+          employer_phone: string | null
+          employer_address: string | null
+          current_address: string | null
+          current_landlord_name: string | null
+          current_landlord_phone: string | null
+          current_landlord_email: string | null
+          monthly_rent: number | null
+          move_in_date: string | null
+          reason_for_leaving: string | null
+          previous_address: string | null
+          previous_landlord_name: string | null
+          previous_landlord_phone: string | null
+          reference1_name: string | null
+          reference1_phone: string | null
+          reference1_email: string | null
+          reference1_relationship: string | null
+          reference2_name: string | null
+          reference2_phone: string | null
+          reference2_email: string | null
+          reference2_relationship: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          full_name?: string | null
+          phone?: string | null
+          email?: string | null
+          date_of_birth?: string | null
+          employer_name?: string | null
+          job_title?: string | null
+          monthly_income?: number | null
+          employment_type?: string | null
+          employer_phone?: string | null
+          employer_address?: string | null
+          current_address?: string | null
+          current_landlord_name?: string | null
+          current_landlord_phone?: string | null
+          current_landlord_email?: string | null
+          monthly_rent?: number | null
+          move_in_date?: string | null
+          reason_for_leaving?: string | null
+          previous_address?: string | null
+          previous_landlord_name?: string | null
+          previous_landlord_phone?: string | null
+          reference1_name?: string | null
+          reference1_phone?: string | null
+          reference1_email?: string | null
+          reference1_relationship?: string | null
+          reference2_name?: string | null
+          reference2_phone?: string | null
+          reference2_email?: string | null
+          reference2_relationship?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          user_id?: string
+          full_name?: string | null
+          phone?: string | null
+          email?: string | null
+          date_of_birth?: string | null
+          employer_name?: string | null
+          job_title?: string | null
+          monthly_income?: number | null
+          employment_type?: string | null
+          employer_phone?: string | null
+          employer_address?: string | null
+          current_address?: string | null
+          current_landlord_name?: string | null
+          current_landlord_phone?: string | null
+          current_landlord_email?: string | null
+          monthly_rent?: number | null
+          move_in_date?: string | null
+          reason_for_leaving?: string | null
+          previous_address?: string | null
+          previous_landlord_name?: string | null
+          previous_landlord_phone?: string | null
+          reference1_name?: string | null
+          reference1_phone?: string | null
+          reference1_email?: string | null
+          reference1_relationship?: string | null
+          reference2_name?: string | null
+          reference2_phone?: string | null
+          reference2_email?: string | null
+          reference2_relationship?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
