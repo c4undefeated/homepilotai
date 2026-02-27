@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,27 +17,11 @@ import AppShell from "@/components/layout/AppShell";
 import ListingSafetyBadge from "@/components/ListingSafetyBadge";
 import ApplicationPacketDialog from "@/components/ApplicationPacketDialog";
 import { useRentalProfile } from "@/hooks/useRentalProfile";
-
-interface Listing {
-  place_id: string;
-  title: string;
-  address: string;
-  lat: number;
-  lng: number;
-  rating: number | null;
-  total_ratings: number | null;
-  phone: string | null;
-  website: string | null;
-  opening_hours: string[] | null;
-  photos: string[];
-  google_maps_url: string;
-  estimated_rent: string | null;
-  match_score: number | null;
-}
+import { useSearchState } from "@/hooks/useSearchState";
+import { searchService, type Listing } from "@/lib/searchService";
 
 const parseRentToNumber = (rentStr: string | null): number | null => {
   if (!rentStr) return null;
-  // Extract numbers from strings like "$1,200–$1,800/mo" → average
   const nums = rentStr.match(/[\d,]+/g);
   if (!nums || nums.length === 0) return null;
   const parsed = nums.map(n => parseInt(n.replace(/,/g, ""), 10)).filter(n => !isNaN(n));
@@ -52,6 +36,8 @@ const HomeFinder = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { isPro } = useSubscription();
+  const searchState = useSearchState();
+
   const [query, setQuery] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
@@ -64,6 +50,24 @@ const HomeFinder = () => {
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const { profile, hasProfile } = useRentalProfile();
 
+  // Track whether results were restored (so we don't overwrite on first render)
+  const restoredRef = useRef(false);
+
+  // ── On mount: restore previous search if the user navigated back ──────────
+  useEffect(() => {
+    const saved = searchState.load();
+    if (saved && saved.results.length > 0 && !restoredRef.current) {
+      restoredRef.current = true;
+      setQuery(saved.query);
+      setListings(saved.results);
+      // Restore scroll position after React paints the restored results
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
+      });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Load user's budget from profile ───────────────────────────────────────
   useEffect(() => {
     if (!user) return;
     const loadBudget = async () => {
@@ -80,6 +84,7 @@ const HomeFinder = () => {
     loadBudget();
   }, [user]);
 
+  // ── autoSearch trigger (from Dashboard / Onboarding) ─────────────────────
   useEffect(() => {
     const autoSearch = (location.state as any)?.autoSearch;
     if (autoSearch && typeof autoSearch === "string") {
@@ -87,8 +92,9 @@ const HomeFinder = () => {
       window.history.replaceState({}, document.title);
       handleSearchWithQuery(autoSearch);
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ── Enrich a short query with user's saved preferences ───────────────────
   const enrichQuery = async (rawQuery: string): Promise<string> => {
     if (!user) return rawQuery;
     try {
@@ -104,7 +110,6 @@ const HomeFinder = () => {
       if (data.preferred_location && !rawQuery.toLowerCase().includes(data.preferred_location.toLowerCase())) {
         parts.push(`in ${data.preferred_location}`);
       }
-      // Use recommended_max_rent as budget if available, otherwise budget_max
       const effectiveBudget = data.recommended_max_rent ?? data.budget_max;
       if (effectiveBudget && !rawQuery.match(/\$\d/)) {
         parts.push(`under $${effectiveBudget}`);
@@ -121,15 +126,16 @@ const HomeFinder = () => {
     }
   };
 
+  // ── Core search: calls searchService → home-search edge function ──────────
   const handleSearchWithQuery = async (searchQuery: string) => {
     setLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("home-search", {
-        body: { query: searchQuery },
-      });
-      if (error) throw error;
-      setListings(data?.listings || []);
-      if (!data?.listings?.length) {
+      const result = await searchService.search(searchQuery);
+      const results = result.listings || [];
+      setListings(results);
+      // Persist results so "Back" navigation restores them without re-searching
+      searchState.save(searchQuery, results, 0);
+      if (!results.length) {
         toast({ title: "No results", description: "Try a different city or broader search." });
       }
     } catch (e: any) {
@@ -145,6 +151,13 @@ const HomeFinder = () => {
     handleSearchWithQuery(enriched);
   };
 
+  // ── Save scroll before navigating to PropertyDetails ─────────────────────
+  const viewDetails = (listing: Listing) => {
+    searchState.saveScroll(window.scrollY);
+    navigate("/property-details", { state: { listing } });
+  };
+
+  // ── Favorites ─────────────────────────────────────────────────────────────
   const saveHome = async (listing: Listing) => {
     if (!user) return;
     const { error } = await supabase.from("saved_homes").insert({
@@ -159,6 +172,7 @@ const HomeFinder = () => {
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
   };
 
+  // ── Application pipeline ──────────────────────────────────────────────────
   const doAddToApplications = async (listing: Listing) => {
     if (!user) return;
     const { error } = await supabase.from("applications").insert({
@@ -171,6 +185,7 @@ const HomeFinder = () => {
   const handleApply = (listing: Listing) => {
     if (!isPro) { setShowProModal(true); return; }
     if (!hasProfile) {
+      searchState.saveScroll(window.scrollY);
       navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
       return;
     }
@@ -178,16 +193,12 @@ const HomeFinder = () => {
     setPacketDialogOpen(true);
   };
 
-  const viewDetails = (listing: Listing) => {
-    navigate("/property-details", { state: { listing } });
-  };
-
   const planTour = (listing: Listing) => {
     if (!isPro) { setShowProModal(true); return; }
     navigate("/applications", { state: { scheduleTour: listing } });
   };
 
-  // Filter listings based on affordability
+  // ── Affordability filter ──────────────────────────────────────────────────
   const filteredListings = listings.filter(listing => {
     if (!filterAffordableOnly && !filterAffordableStretch) return true;
     const price = parseRentToNumber(listing.estimated_rent);

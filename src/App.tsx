@@ -43,6 +43,9 @@ import PWAInstallPrompt from "./components/PWAInstallPrompt";
 
 const queryClient = new QueryClient();
 
+// Cache key for sessionStorage — invalidated on sign-out
+const onboardingCacheKey = (userId: string) => `livify_onboarding_${userId}`;
+
 const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
   const { user, loading } = useAuth();
   const [onboardingChecked, setOnboardingChecked] = useState(false);
@@ -50,14 +53,28 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     if (!user || loading) return;
+
+    // Check sessionStorage first — avoids a DB round-trip on every route change.
+    // Only cache "completed" (true) since that state is permanent once set.
+    const cacheKey = onboardingCacheKey(user.id);
+    const cached = sessionStorage.getItem(cacheKey);
+    if (cached === "done") {
+      setNeedsOnboarding(false);
+      setOnboardingChecked(true);
+      return;
+    }
+
     const check = async () => {
       const { data } = await supabase
         .from("profiles")
         .select("onboarding_completed")
         .eq("user_id", user.id)
         .single();
-      setNeedsOnboarding(data?.onboarding_completed === false);
+      const notCompleted = data?.onboarding_completed === false;
+      setNeedsOnboarding(notCompleted);
       setOnboardingChecked(true);
+      // Cache only when completed — once true it never reverts
+      if (!notCompleted) sessionStorage.setItem(cacheKey, "done");
     };
     check();
   }, [user, loading]);
