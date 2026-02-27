@@ -12,10 +12,12 @@ import { getScoreStyle } from "@/components/SafetyScoreBadge";
 import ProGateModal from "@/components/ProGateModal";
 import ContactPropertyModal from "@/components/property/ContactPropertyModal";
 import ContactFeedbackModal from "@/components/property/ContactFeedbackModal";
-import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock, Shield, ChevronDown } from "lucide-react";
+import { Heart, MapPin, ArrowLeft, Star, Building, Mail, ExternalLink, Phone, Globe, Clock, Shield, ChevronDown, ClipboardList, Copy, Download, UserCheck } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import FloorplansButton from "@/components/property/FloorplansButton";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { useRentalProfile } from "@/hooks/useRentalProfile";
+import { generatePacketText } from "@/components/ApplicationPacketDialog";
 
 interface Listing {
   place_id: string;
@@ -47,6 +49,7 @@ const PropertyDetails = () => {
   const [activePhoto, setActivePhoto] = useState(0);
   const listing = location.state?.listing as Listing | undefined;
 
+  const { profile, hasProfile } = useRentalProfile();
   const { safety_score, safety_label, loading: safetyLoading } = useSafetyScore(
     listing?.place_id,
     listing?.lat,
@@ -287,6 +290,69 @@ const PropertyDetails = () => {
           <p className="text-sm text-muted-foreground">
             📧 Property email not available yet — you can still send this inquiry and paste the property email if you have it.
           </p>
+        </Card>
+      )}
+
+      {/* Application Packet */}
+      {hasProfile && profile ? (
+        <Card className="p-5 mb-4">
+          <h2 className="font-display font-semibold text-foreground mb-3 flex items-center gap-2">
+            <ClipboardList size={18} /> Application Packet
+          </h2>
+          <p className="text-sm text-muted-foreground mb-3">
+            Your rental profile is ready. Copy your info or download your packet to paste into this portal.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 gap-2"
+              onClick={async () => {
+                const text = generatePacketText(profile, listing.title);
+                await navigator.clipboard.writeText(text);
+                toast({ title: "Copied!", description: "Application info copied to clipboard" });
+              }}
+            >
+              <Copy size={14} /> Copy Application Info
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 gap-2"
+              onClick={() => {
+                const text = generatePacketText(profile, listing.title);
+                const slug = listing.title.replace(/[^a-z0-9]/gi, "_").toLowerCase();
+                const blob = new Blob([text], { type: "text/plain" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `rental-application-${slug}.txt`;
+                a.click();
+                URL.revokeObjectURL(url);
+                toast({ title: "Downloaded!", description: "Application packet saved." });
+              }}
+            >
+              <Download size={14} /> Download Packet
+            </Button>
+          </div>
+        </Card>
+      ) : (
+        <Card className="p-4 mb-4 border-dashed border-primary/20 bg-primary/5">
+          <div className="flex items-center gap-3">
+            <UserCheck size={18} className="text-primary shrink-0" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-foreground">Speed up your application</p>
+              <p className="text-xs text-muted-foreground">Create a rental profile to copy &amp; paste your info into any portal instantly.</p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="shrink-0 text-xs"
+              onClick={() => navigate("/rental-profile", { state: { returnTo: "/property-details" } })}
+            >
+              Set Up
+            </Button>
+          </div>
         </Card>
       )}
 
