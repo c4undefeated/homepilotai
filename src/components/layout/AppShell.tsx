@@ -1,5 +1,5 @@
 import { useNavigate, useLocation } from "react-router-dom";
-import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings, DollarSign, Users, Calculator, UserCheck } from "lucide-react";
+import { Home, Search, ClipboardList, Truck, LayoutDashboard, FileText, Heart, Settings, DollarSign, Users, Calculator, UserCheck, Bell } from "lucide-react";
 import { ReactNode } from "react";
 import ProfileDropdown from "@/components/ProfileDropdown";
 import { useJourneyStage } from "@/hooks/useJourneyStage";
@@ -15,6 +15,7 @@ const AppShell = ({ children }: { children: ReactNode }) => {
     { icon: Search, label: "Home Finder", path: "/home-finder" },
     { icon: Heart, label: "Favorites", path: "/favorites" },
     { icon: ClipboardList, label: "Applications", path: "/applications" },
+    { icon: Bell, label: "Saved Alerts", path: "/saved-searches" },
   ];
 
   // Progressive nav items

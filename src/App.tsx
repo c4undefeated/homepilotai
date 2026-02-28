@@ -39,6 +39,7 @@ import Refunds from "./pages/Refunds";
 import Pricing from "./pages/Pricing";
 import Affordability from "./pages/Affordability";
 import RentalProfile from "./pages/RentalProfile";
+import SavedSearches from "./pages/SavedSearches";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 
 const queryClient = new QueryClient();
@@ -126,6 +127,7 @@ const App = () => (
             <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
             <Route path="/affordability" element={<ProtectedRoute><Affordability /></ProtectedRoute>} />
             <Route path="/rental-profile" element={<ProtectedRoute><RentalProfile /></ProtectedRoute>} />
+            <Route path="/saved-searches" element={<ProtectedRoute><SavedSearches /></ProtectedRoute>} />
             <Route path="/billing/upgrade" element={<ProtectedRoute><BillingUpgrade /></ProtectedRoute>} />
             <Route path="/billing/success" element={<ProtectedRoute><BillingSuccess /></ProtectedRoute>} />
             <Route path="/billing/cancel" element={<BillingCancel />} />

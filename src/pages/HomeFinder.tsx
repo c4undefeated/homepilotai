@@ -12,12 +12,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
 import ProGateModal from "@/components/ProGateModal";
 import AffordabilityBadge, { getAffordabilityLevel } from "@/components/AffordabilityBadge";
-import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil } from "lucide-react";
+import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil, Bell } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import ListingSafetyBadge from "@/components/ListingSafetyBadge";
 import ApplicationPacketDialog from "@/components/ApplicationPacketDialog";
 import { useRentalProfile } from "@/hooks/useRentalProfile";
 import { useSearchState } from "@/hooks/useSearchState";
+import { useSavedSearches } from "@/hooks/useSavedSearches";
 import { searchService, type Listing } from "@/lib/searchService";
 
 const parseRentToNumber = (rentStr: string | null): number | null => {
@@ -37,11 +38,13 @@ const HomeFinder = () => {
   const location = useLocation();
   const { isPro } = useSubscription();
   const searchState = useSearchState();
+  const { saveSearch, getCount } = useSavedSearches();
 
   const [query, setQuery] = useState("");
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [showProModal, setShowProModal] = useState(false);
+  const [savingSearch, setSavingSearch] = useState(false);
   const [recommendedMaxRent, setRecommendedMaxRent] = useState<number | null>(null);
   const [budgetLoaded, setBudgetLoaded] = useState(false);
   const [filterAffordableOnly, setFilterAffordableOnly] = useState(false);
@@ -149,6 +152,57 @@ const HomeFinder = () => {
     if (!query.trim()) return;
     const enriched = await enrichQuery(query);
     handleSearchWithQuery(enriched);
+  };
+
+  // ── Save current search filters as an alert subscription ─────────────────
+  const handleSaveSearch = async () => {
+    if (!query.trim() || !listings.length) {
+      toast({ title: "Run a search first", description: "Search for homes before saving an alert." });
+      return;
+    }
+    if (!isPro) {
+      const count = await getCount();
+      if (count >= 1) { setShowProModal(true); return; }
+    }
+    setSavingSearch(true);
+    try {
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("preferred_location, recommended_max_rent, budget_max, beds_preference, lifestyle_preferences")
+        .eq("user_id", user!.id)
+        .single();
+
+      const locationStr = profileData?.preferred_location ?? "";
+      const locationParts = locationStr.includes(",")
+        ? locationStr.split(",").map((s: string) => s.trim())
+        : [locationStr.trim() || null, null];
+      const city = locationParts[0] || null;
+      const state = locationParts[1] || null;
+
+      const bedsMap: Record<string, number> = { "1bed": 1, "2bed": 2, "3bed+": 3, "Studio": 0 };
+      const bedrooms = profileData?.beds_preference ? (bedsMap[profileData.beds_preference] ?? null) : null;
+      const petFriendly = (profileData?.lifestyle_preferences ?? []).some(
+        (p: string) => p.toLowerCase().replace(/[_\s]/g, "") === "petfriendly"
+      );
+      const maxBudget = profileData?.recommended_max_rent ?? profileData?.budget_max ?? null;
+
+      const { error } = await saveSearch({
+        search_query: query,
+        city,
+        state,
+        max_budget: maxBudget,
+        bedrooms,
+        pet_friendly: petFriendly,
+        commute_address: null,
+      });
+
+      if (error) toast({ title: "Error saving search", description: error, variant: "destructive" });
+      else toast({ title: "Search saved!", description: "We'll notify you when new homes match." });
+    } catch (e: any) {
+      toast({ title: "Error", description: e?.message || "Something went wrong", variant: "destructive" });
+    } finally {
+      setSavingSearch(false);
+    }
   };
 
   // ── Save scroll before navigating to PropertyDetails ─────────────────────
@@ -265,6 +319,22 @@ const HomeFinder = () => {
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />}
         </Button>
       </div>
+
+      {/* Save Search button — shown after a successful search */}
+      {listings.length > 0 && (
+        <div className="mb-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleSaveSearch}
+            disabled={savingSearch}
+            className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
+          >
+            {savingSearch ? <Loader2 size={15} className="animate-spin" /> : <Bell size={15} />}
+            {savingSearch ? "Saving..." : "Save Search & Get Alerts"}
+          </Button>
+        </div>
+      )}
 
       {/* Affordability filters */}
       {recommendedMaxRent && listings.length > 0 && (
