@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeFunction } from "@/lib/supabaseFunctions";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,10 +40,9 @@ const AdminUsers = () => {
 
   const fetchUsers = async () => {
     try {
-      const { data, error } = await supabase.functions.invoke("admin-operations", {
-        body: { action: "list_users" },
-      });
-      if (error) throw error;
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const data = await invokeFunction("admin-operations", { action: "list_users" });
       setUsers(data.users || []);
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
@@ -59,10 +59,7 @@ const AdminUsers = () => {
     if (!editingUser || !newEmail) return;
     setActionLoading(true);
     try {
-      const { data, error } = await supabase.functions.invoke("admin-operations", {
-        body: { action: "update_email", user_id: editingUser.id, new_email: newEmail },
-      });
-      if (error) throw error;
+      const data = await invokeFunction("admin-operations", { action: "update_email", user_id: editingUser.id, new_email: newEmail });
       toast({ title: "Email updated" });
       setEditingUser(null);
       fetchUsers();
@@ -74,10 +71,7 @@ const AdminUsers = () => {
 
   const handleSendReset = async (email: string) => {
     try {
-      const { error } = await supabase.functions.invoke("admin-operations", {
-        body: { action: "send_password_reset", email },
-      });
-      if (error) throw error;
+      await invokeFunction("admin-operations", { action: "send_password_reset", email });
       toast({ title: "Password reset email sent" });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
@@ -86,10 +80,7 @@ const AdminUsers = () => {
 
   const handleToggleDisable = async (u: AdminUser) => {
     try {
-      const { error } = await supabase.functions.invoke("admin-operations", {
-        body: { action: "toggle_disable", user_id: u.id, disabled: !u.is_disabled },
-      });
-      if (error) throw error;
+      await invokeFunction("admin-operations", { action: "toggle_disable", user_id: u.id, disabled: !u.is_disabled });
       toast({ title: u.is_disabled ? "User enabled" : "User disabled" });
       fetchUsers();
     } catch (e: any) {
@@ -101,10 +92,7 @@ const AdminUsers = () => {
     if (!deletingUser) return;
     setActionLoading(true);
     try {
-      const { error } = await supabase.functions.invoke("admin-operations", {
-        body: { action: "delete_user", user_id: deletingUser.id },
-      });
-      if (error) throw error;
+      await invokeFunction("admin-operations", { action: "delete_user", user_id: deletingUser.id });
       toast({ title: "User deleted" });
       setDeletingUser(null);
       fetchUsers();

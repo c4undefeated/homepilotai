@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeFunction } from "@/lib/supabaseFunctions";
 import { Card } from "@/components/ui/card";
 import { Users, UserPlus, Activity, Home } from "lucide-react";
 import AdminLayout from "@/components/layout/AdminLayout";
@@ -17,10 +18,9 @@ const AdminOverview = () => {
     if (!user || roleLoading || !isStaff) return;
     const fetchStats = async () => {
       try {
-        const { data, error } = await supabase.functions.invoke("admin-operations", {
-          body: { action: "list_users" },
-        });
-        if (error) throw error;
+        const { data: { session } } = await supabase.auth.getSession();
+        if (!session) return;
+        const data = await invokeFunction("admin-operations", { action: "list_users" });
         const users = data.users || [];
         const week = new Date();
         week.setDate(week.getDate() - 7);
