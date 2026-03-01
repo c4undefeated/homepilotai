@@ -40,6 +40,8 @@ import Pricing from "./pages/Pricing";
 import Affordability from "./pages/Affordability";
 import RentalProfile from "./pages/RentalProfile";
 import SavedSearches from "./pages/SavedSearches";
+import CheckEmail from "./pages/CheckEmail";
+import AuthCallback from "./pages/AuthCallback";
 import PWAInstallPrompt from "./components/PWAInstallPrompt";
 
 const queryClient = new QueryClient();
@@ -114,6 +116,8 @@ const App = () => (
             <Route path="/signup" element={<PublicRoute><Signup /></PublicRoute>} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/check-email" element={<CheckEmail />} />
+            <Route path="/auth/callback" element={<AuthCallback />} />
             <Route path="/onboarding" element={<OnboardingRoute><Onboarding /></OnboardingRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
             <Route path="/home-finder" element={<ProtectedRoute><HomeFinder /></ProtectedRoute>} />
