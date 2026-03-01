@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeFunction } from "@/lib/supabaseFunctions";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,7 +62,7 @@ const AdminInquiries = () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
-      const data = await invokeFunction("admin-operations", { action: "list_inquiries" });
+      const data = await invokeEdgeFunction("admin-operations", { action: "list_inquiries" });
       if (data?.inquiries) setInquiries(data.inquiries);
     } catch (e) {
       console.error(e);
@@ -85,7 +85,7 @@ const AdminInquiries = () => {
 
     if (!error) {
       // Update inquiry contact status
-      await invokeFunction("admin-operations", { action: "update_inquiry", inquiry_id: findContactDialog.id, contact_status: "contact_found" });
+      await invokeEdgeFunction("admin-operations", { action: "update_inquiry", inquiry_id: findContactDialog.id, contact_status: "contact_found" });
       toast({ title: "Contact saved!", description: "Future users can now contact this property directly." });
       setFindContactDialog(null);
       setContactForm({ email: "", phone: "", website: "", form_url: "" });
@@ -95,7 +95,7 @@ const AdminInquiries = () => {
 
   const saveAdminNotes = async () => {
     if (!selectedInquiry) return;
-    await invokeFunction("admin-operations", { action: "update_inquiry", inquiry_id: selectedInquiry.id, admin_notes: adminNotes });
+    await invokeEdgeFunction("admin-operations", { action: "update_inquiry", inquiry_id: selectedInquiry.id, admin_notes: adminNotes });
     toast({ title: "Notes saved" });
     setSelectedInquiry(null);
     fetchInquiries();
