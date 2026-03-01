@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeFunction } from "@/lib/supabaseFunctions";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { Card } from "@/components/ui/card";
 import { Users, UserPlus, Activity, Home } from "lucide-react";
 import AdminLayout from "@/components/layout/AdminLayout";
@@ -20,7 +20,7 @@ const AdminOverview = () => {
       try {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session) return;
-        const data = await invokeFunction("admin-operations", { action: "list_users" });
+        const data = await invokeEdgeFunction("admin-operations", { action: "list_users" });
         const users = data.users || [];
         const week = new Date();
         week.setDate(week.getDate() - 7);

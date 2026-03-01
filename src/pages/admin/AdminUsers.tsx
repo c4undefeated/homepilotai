@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeFunction } from "@/lib/supabaseFunctions";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,7 @@ const AdminUsers = () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
-      const data = await invokeFunction("admin-operations", { action: "list_users" });
+      const data = await invokeEdgeFunction("admin-operations", { action: "list_users" });
       setUsers(data.users || []);
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
@@ -59,7 +59,7 @@ const AdminUsers = () => {
     if (!editingUser || !newEmail) return;
     setActionLoading(true);
     try {
-      const data = await invokeFunction("admin-operations", { action: "update_email", user_id: editingUser.id, new_email: newEmail });
+      const data = await invokeEdgeFunction("admin-operations", { action: "update_email", user_id: editingUser.id, new_email: newEmail });
       toast({ title: "Email updated" });
       setEditingUser(null);
       fetchUsers();
@@ -71,7 +71,7 @@ const AdminUsers = () => {
 
   const handleSendReset = async (email: string) => {
     try {
-      await invokeFunction("admin-operations", { action: "send_password_reset", email });
+      await invokeEdgeFunction("admin-operations", { action: "send_password_reset", email });
       toast({ title: "Password reset email sent" });
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
@@ -80,7 +80,7 @@ const AdminUsers = () => {
 
   const handleToggleDisable = async (u: AdminUser) => {
     try {
-      await invokeFunction("admin-operations", { action: "toggle_disable", user_id: u.id, disabled: !u.is_disabled });
+      await invokeEdgeFunction("admin-operations", { action: "toggle_disable", user_id: u.id, disabled: !u.is_disabled });
       toast({ title: u.is_disabled ? "User enabled" : "User disabled" });
       fetchUsers();
     } catch (e: any) {
@@ -92,7 +92,7 @@ const AdminUsers = () => {
     if (!deletingUser) return;
     setActionLoading(true);
     try {
-      await invokeFunction("admin-operations", { action: "delete_user", user_id: deletingUser.id });
+      await invokeEdgeFunction("admin-operations", { action: "delete_user", user_id: deletingUser.id });
       toast({ title: "User deleted" });
       setDeletingUser(null);
       fetchUsers();

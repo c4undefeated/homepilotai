@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { supabase } from "@/integrations/supabase/client";
-import { invokeFunction } from "@/lib/supabaseFunctions";
+import { invokeEdgeFunction } from "@/lib/invokeEdgeFunction";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ const AdminSupportTeam = () => {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
-      const data = await invokeFunction("admin-operations", { action: "list_users" });
+      const data = await invokeEdgeFunction("admin-operations", { action: "list_users" });
       setUsers(data.users || []);
     } catch (e: any) {
       toast({ title: "Error", description: e.message, variant: "destructive" });
@@ -53,7 +53,7 @@ const AdminSupportTeam = () => {
   const handleSetRole = async (userId: string, role: string) => {
     setActionLoading(true);
     try {
-      await invokeFunction("admin-operations", { action: "set_role", user_id: userId, role });
+      await invokeEdgeFunction("admin-operations", { action: "set_role", user_id: userId, role });
       toast({ title: role === "support" ? "User promoted to Support" : "Support role removed" });
       setPromotingUser(null);
       setDemotingUser(null);
