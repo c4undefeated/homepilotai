@@ -24,9 +24,14 @@ const Signup = () => {
     }
     setLoading(true);
     try {
-      await signUp(email, password, displayName);
-      toast.success("Account created! Welcome to LivifyHome.");
-      navigate("/dashboard");
+      const { user, session } = await signUp(email, password, displayName);
+      if (user && !session) {
+        // Supabase requires email confirmation before a session is issued.
+        navigate("/check-email", { state: { email } });
+      } else {
+        toast.success("Account created! Welcome to LivifyHome.");
+        navigate("/dashboard");
+      }
     } catch (err: any) {
       toast.error(err.message || "Failed to create account");
     } finally {
