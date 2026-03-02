@@ -46,55 +46,67 @@ const AppShell = ({ children }: { children: ReactNode }) => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-lg border-b border-border">
+      {/* Header */}
+      <header className="sticky top-0 z-40 glass-nav border-b border-border/50">
         <div className="container flex items-center justify-between h-14">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/dashboard")}>
-            <div className="w-7 h-7 rounded-lg bg-gradient-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-display font-bold text-xs">LH</span>
+          <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate("/dashboard")}>
+            <div className="w-7 h-7 rounded-lg bg-gradient-primary flex items-center justify-center shadow-glow-sm">
+              <span className="text-white font-display font-bold text-xs">LH</span>
             </div>
-            <span className="font-display font-bold text-foreground hidden sm:block">LivifyHome</span>
+            <span className="font-display font-bold text-foreground tracking-tight hidden sm:block">LivifyHome</span>
           </div>
           <ProfileDropdown />
         </div>
       </header>
 
       <div className="flex">
-        <aside className="hidden md:flex flex-col w-56 border-r border-border min-h-[calc(100vh-3.5rem)] p-3 gap-1">
-          {allNavItems.map(item => (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-colors ${
-                location.pathname === item.path
-                  ? "bg-primary/10 text-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
-            >
-              <item.icon size={18} />
-              {item.label}
-            </button>
-          ))}
+        {/* Sidebar */}
+        <aside
+          className="hidden md:flex flex-col w-56 min-h-[calc(100vh-3.5rem)] border-r border-sidebar-border p-3 gap-0.5"
+          style={{ background: "hsl(var(--sidebar-background))" }}
+        >
+          {allNavItems.map(item => {
+            const isActive = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+                  isActive
+                    ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/20"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                }`}
+              >
+                <item.icon size={17} className={isActive ? "text-primary" : ""} />
+                {item.label}
+              </button>
+            );
+          })}
         </aside>
 
-        <main className="flex-1 container py-6 max-w-4xl">
+        <main className="flex-1 container py-8 max-w-4xl">
           {children}
         </main>
       </div>
 
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-background/90 backdrop-blur-lg border-t border-border z-40">
+      {/* Mobile bottom nav */}
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 glass-nav border-t border-border/50 z-40">
         <div className="flex justify-around py-2">
-          {mobileNav.map(item => (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs ${
-                location.pathname === item.path ? "text-primary" : "text-muted-foreground"
-              }`}
-            >
-              <item.icon size={20} />
-              {item.label}
-            </button>
-          ))}
+          {mobileNav.map(item => {
+            const isActive = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`flex flex-col items-center gap-0.5 px-2 py-1 text-xs transition-colors ${
+                  isActive ? "text-primary" : "text-muted-foreground"
+                }`}
+              >
+                <item.icon size={20} />
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </nav>
     </div>

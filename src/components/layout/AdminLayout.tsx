@@ -19,65 +19,85 @@ const AdminLayout = ({ children, title, subtitle }: { children: ReactNode; title
   return (
     <div className="min-h-screen bg-background flex">
       {/* Sidebar */}
-      <aside className="hidden md:flex flex-col w-60 border-r border-border min-h-screen bg-card">
-        <div className="p-4 border-b border-border">
-          <button onClick={() => navigate("/dashboard")} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowLeft size={16} /> Back to App
+      <aside
+        className="hidden md:flex flex-col w-60 min-h-screen border-r border-sidebar-border"
+        style={{ background: "hsl(var(--sidebar-background))" }}
+      >
+        <div className="p-4 border-b border-sidebar-border">
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft size={15} /> Back to App
           </button>
         </div>
-        <div className="p-4">
-          <h2 className="font-display font-bold text-foreground text-lg">Admin Panel</h2>
-          <p className="text-xs text-muted-foreground">Manage your platform</p>
+        <div className="px-4 pt-5 pb-3">
+          <div className="flex items-center gap-2 mb-1">
+            <div className="w-6 h-6 rounded-md bg-gradient-primary flex items-center justify-center shadow-glow-sm">
+              <span className="text-white font-display font-bold text-[10px]">LH</span>
+            </div>
+            <h2 className="font-display font-bold text-foreground text-base tracking-tight">Admin Panel</h2>
+          </div>
+          <p className="text-xs text-muted-foreground pl-8">Platform management</p>
         </div>
-        <nav className="flex-1 px-3 space-y-1">
-          {adminNav.map(item => (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
-                location.pathname === item.path
-                  ? "bg-primary/10 text-primary font-semibold"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted"
-              }`}
-            >
-              <item.icon size={18} />
-              {item.label}
-            </button>
-          ))}
+        <nav className="flex-1 px-3 space-y-0.5 pb-4">
+          {adminNav.map(item => {
+            const isActive = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm transition-all duration-200 ${
+                  isActive
+                    ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/20"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary/60"
+                }`}
+              >
+                <item.icon size={17} className={isActive ? "text-primary" : ""} />
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
       </aside>
 
       {/* Mobile nav */}
-      <div className="md:hidden fixed top-0 left-0 right-0 z-40 bg-background/90 backdrop-blur-lg border-b border-border">
+      <div className="md:hidden fixed top-0 left-0 right-0 z-40 glass-nav border-b border-border/50">
         <div className="flex items-center justify-between px-4 h-12">
-          <button onClick={() => navigate("/dashboard")} className="text-sm text-muted-foreground">
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+          >
             <ArrowLeft size={16} />
           </button>
-          <span className="font-display font-bold text-foreground text-sm">Admin</span>
+          <span className="font-display font-bold text-foreground text-sm tracking-tight">Admin</span>
           <div className="w-4" />
         </div>
         <div className="flex overflow-x-auto px-2 pb-2 gap-1">
-          {adminNav.map(item => (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs transition-colors ${
-                location.pathname === item.path
-                  ? "bg-primary/10 text-primary font-semibold"
-                  : "text-muted-foreground"
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+          {adminNav.map(item => {
+            const isActive = location.pathname === item.path;
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`whitespace-nowrap px-3 py-1.5 rounded-full text-xs transition-all duration-200 ${
+                  isActive
+                    ? "bg-primary/15 text-primary font-semibold ring-1 ring-primary/20"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
 
       {/* Main content */}
-      <main className="flex-1 p-6 md:p-8 max-w-5xl md:pt-8 pt-24">
-        <div className="mb-6">
-          <h1 className="text-2xl font-display font-bold text-foreground">{title}</h1>
-          {subtitle && <p className="text-muted-foreground mt-1">{subtitle}</p>}
+      <main className="flex-1 p-6 md:p-10 max-w-5xl md:pt-10 pt-28">
+        <div className="mb-8">
+          <h1 className="text-3xl font-display font-bold text-foreground tracking-tight">{title}</h1>
+          {subtitle && <p className="text-muted-foreground mt-1.5 text-base">{subtitle}</p>}
         </div>
         {children}
       </main>

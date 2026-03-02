@@ -30,31 +30,31 @@ const faqs = [
 
 const FAQSection = () => {
   return (
-    <section id="faq" className="py-20 md:py-32 bg-background">
+    <section id="faq" className="py-24 md:py-36 bg-gradient-subtle">
       <div className="container max-w-3xl">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="text-center mb-12"
+          className="text-center mb-14"
         >
-          <p className="text-sm font-semibold text-primary uppercase tracking-wider mb-3">FAQ</p>
-          <h2 className="text-3xl md:text-4xl font-display font-bold text-foreground">
+          <p className="text-xs font-semibold text-primary uppercase tracking-[0.15em] mb-4">FAQ</p>
+          <h2 className="text-4xl md:text-5xl font-display font-bold text-foreground tracking-tight">
             Frequently asked questions
           </h2>
         </motion.div>
 
-        <Accordion type="single" collapsible className="space-y-3">
+        <Accordion type="single" collapsible className="space-y-2">
           {faqs.map((faq, i) => (
             <AccordionItem
               key={i}
               value={`faq-${i}`}
-              className="bg-card border border-border rounded-xl px-6 data-[state=open]:shadow-card"
+              className="bg-card border border-border rounded-2xl px-6 data-[state=open]:border-border/80 data-[state=open]:shadow-card transition-all duration-200"
             >
-              <AccordionTrigger className="text-left text-foreground font-medium hover:no-underline">
+              <AccordionTrigger className="text-left text-foreground font-medium hover:no-underline py-5 text-base">
                 {faq.q}
               </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground leading-relaxed">
+              <AccordionContent className="text-muted-foreground leading-relaxed pb-5 text-[15px]">
                 {faq.a}
               </AccordionContent>
             </AccordionItem>
