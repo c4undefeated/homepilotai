@@ -31,35 +31,35 @@ const features = [
 
 const FeaturesSection = () => {
   return (
-    <section id="features" className="py-20 md:py-32 bg-background">
+    <section id="features" className="py-24 md:py-36 bg-gradient-subtle">
       <div className="container">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 24 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <p className="text-sm font-semibold text-primary uppercase tracking-wider mb-3">Everything you need</p>
-          <h2 className="text-3xl md:text-5xl font-display font-bold text-foreground">
+          <p className="text-xs font-semibold text-primary uppercase tracking-[0.15em] mb-4">Everything you need</p>
+          <h2 className="text-4xl md:text-5xl font-display font-bold text-foreground tracking-tight">
             Your entire renter journey, simplified
           </h2>
         </motion.div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
           {features.map((feature, i) => (
             <motion.div
               key={feature.title}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="group p-6 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover transition-all duration-300"
+              transition={{ duration: 0.5, delay: i * 0.08 }}
+              className="group p-7 rounded-2xl bg-card border border-border shadow-card hover:shadow-card-hover hover:border-border/80 transition-all duration-300"
             >
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-gradient-primary group-hover:text-primary-foreground transition-all duration-300">
-                <feature.icon size={22} className="text-primary group-hover:text-primary-foreground transition-colors" />
+              <div className="w-12 h-12 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center mb-5 group-hover:bg-gradient-primary group-hover:border-transparent transition-all duration-300">
+                <feature.icon size={22} className="text-primary group-hover:text-white transition-colors" />
               </div>
-              <h3 className="text-lg font-display font-semibold text-foreground mb-2">{feature.title}</h3>
+              <h3 className="text-base font-display font-semibold text-foreground mb-2 tracking-tight">{feature.title}</h3>
               <p className="text-muted-foreground text-sm leading-relaxed">{feature.description}</p>
             </motion.div>
           ))}
