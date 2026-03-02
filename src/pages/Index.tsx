@@ -1,8 +1,12 @@
 import Navbar from "@/components/landing/Navbar";
 import HeroSection from "@/components/landing/HeroSection";
-import FeaturesSection from "@/components/landing/FeaturesSection";
+import SocialProofStrip from "@/components/landing/SocialProofStrip";
+import ProblemSection from "@/components/landing/ProblemSection";
+import StoryFeatures from "@/components/landing/StoryFeatures";
+import HowItWorks from "@/components/landing/HowItWorks";
 import PricingSection from "@/components/landing/PricingSection";
 import FAQSection from "@/components/landing/FAQSection";
+import FinalCTA from "@/components/landing/FinalCTA";
 import Footer from "@/components/landing/Footer";
 
 const Index = () => {
@@ -10,9 +14,13 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Navbar />
       <HeroSection />
-      <FeaturesSection />
+      <SocialProofStrip />
+      <ProblemSection />
+      <StoryFeatures />
+      <HowItWorks />
       <PricingSection />
       <FAQSection />
+      <FinalCTA />
       <Footer />
     </div>
   );
