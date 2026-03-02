@@ -1,9 +1,46 @@
-import { Badge } from "@/components/ui/badge";
-
 interface AffordabilityBadgeProps {
   listingPrice: number | null;
   recommendedMaxRent: number | null;
 }
+
+const badgeBase: React.CSSProperties = {
+  display: "inline-flex",
+  alignItems: "center",
+  whiteSpace: "nowrap",
+  fontWeight: 600,
+  fontSize: "12px",
+  padding: "4px 10px",
+  borderRadius: "999px",
+  backdropFilter: "blur(6px)",
+  WebkitBackdropFilter: "blur(6px)",
+  boxShadow: "0 4px 14px rgba(0,0,0,0.35)",
+  letterSpacing: "0.2px",
+};
+
+const badges = {
+  affordable: {
+    background: "linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), rgba(16,185,129,0.85)",
+    color: "#ffffff",
+    border: "1px solid rgba(255,255,255,0.15)",
+  },
+  stretch: {
+    background: "linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), rgba(245,158,11,0.90)",
+    color: "#ffffff",
+    border: "1px solid rgba(255,255,255,0.10)",
+  },
+  over: {
+    background: "linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), rgba(239,68,68,0.90)",
+    color: "#ffffff",
+    border: "1px solid rgba(255,255,255,0.15)",
+  },
+  unknown: {
+    background: "linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.25)), rgba(100,116,139,0.75)",
+    color: "#ffffff",
+    border: "1px solid rgba(255,255,255,0.10)",
+  },
+} as const;
+
+import React from "react";
 
 const AffordabilityBadge = ({ listingPrice, recommendedMaxRent }: AffordabilityBadgeProps) => {
   if (!recommendedMaxRent) {
@@ -14,35 +51,21 @@ const AffordabilityBadge = ({ listingPrice, recommendedMaxRent }: AffordabilityB
 
   if (!listingPrice) {
     return (
-      <Badge variant="outline" className="text-xs border-muted-foreground/30 text-muted-foreground">
-        Unknown
-      </Badge>
+      <span style={{ ...badgeBase, ...badges.unknown }}>Unknown</span>
     );
   }
 
   const ratio = listingPrice / recommendedMaxRent;
 
   if (ratio <= 0.85) {
-    return (
-      <Badge className="bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/20">
-        Affordable
-      </Badge>
-    );
+    return <span style={{ ...badgeBase, ...badges.affordable }}>Affordable</span>;
   }
 
   if (ratio <= 1.05) {
-    return (
-      <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 hover:bg-amber-500/20">
-        Stretch
-      </Badge>
-    );
+    return <span style={{ ...badgeBase, ...badges.stretch }}>Stretch</span>;
   }
 
-  return (
-    <Badge className="bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/30 hover:bg-red-500/20">
-      Over budget
-    </Badge>
-  );
+  return <span style={{ ...badgeBase, ...badges.over }}>Over Budget</span>;
 };
 
 export const getAffordabilityLevel = (listingPrice: number | null, recommendedMaxRent: number | null): "affordable" | "stretch" | "over" | "unknown" | null => {
