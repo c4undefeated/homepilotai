@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { RentalProfileData } from "@/hooks/useRentalProfile";
 
-// ── Section text generators (mirrors RentalProfile.tsx sectionCopyText) ──────
+// ── Section text generators ───────────────────────────────────────────────────
 
 const getSectionText = {
   personal: (p: RentalProfileData) =>
@@ -87,8 +87,8 @@ const getSectionText = {
       .join("\n"),
 };
 
-const generateFullPacket = (p: RentalProfileData, listingName?: string): string => {
-  const parts = [
+const generateFullPacket = (p: RentalProfileData, listingName?: string): string =>
+  [
     "RENTAL APPLICATION INFORMATION",
     listingName ? `For: ${listingName}` : "",
     `Generated: ${new Date().toLocaleDateString()}`,
@@ -100,18 +100,11 @@ const generateFullPacket = (p: RentalProfileData, listingName?: string): string 
     getSectionText.history(p),
     "",
     getSectionText.references(p),
-  ];
-  return parts.filter((l) => l !== undefined).join("\n");
-};
+  ].join("\n");
 
-// ── Section definitions ───────────────────────────────────────────────────────
+// ── Section list ──────────────────────────────────────────────────────────────
 
-interface SectionDef {
-  key: keyof typeof getSectionText;
-  label: string;
-}
-
-const SECTIONS: SectionDef[] = [
+const SECTIONS: { key: keyof typeof getSectionText; label: string }[] = [
   { key: "personal", label: "Personal Info" },
   { key: "employment", label: "Employment & Income" },
   { key: "history", label: "Rental History" },
@@ -126,12 +119,14 @@ const CopyRowButton = ({
   copiedKey,
   myKey,
   onCopied,
+  isMobile,
 }: {
   label: string;
   getText: () => string;
   copiedKey: string | null;
   myKey: string;
   onCopied: (key: string) => void;
+  isMobile: boolean;
 }) => {
   const { toast } = useToast();
   const isCopied = copiedKey === myKey;
@@ -151,24 +146,27 @@ const CopyRowButton = ({
   return (
     <button
       onClick={handleCopy}
-      className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/60 transition-colors group text-left"
+      // Larger tap target on mobile (py-4 ≈ 48px+ touch area)
+      className={`w-full flex items-center justify-between px-3 rounded-lg hover:bg-muted/60 transition-colors group text-left ${
+        isMobile ? "py-4" : "py-2.5"
+      }`}
     >
       <span className="text-sm text-foreground group-hover:text-primary transition-colors">
         {label}
       </span>
       <span
-        className={`flex items-center gap-1 text-xs font-medium transition-colors ${
+        className={`flex items-center gap-1.5 text-xs font-medium transition-colors ${
           isCopied ? "text-accent" : "text-muted-foreground group-hover:text-primary"
         }`}
       >
         {isCopied ? (
           <>
-            <CheckCircle2 size={13} />
+            <CheckCircle2 size={14} />
             Copied
           </>
         ) : (
           <>
-            <Copy size={13} />
+            <Copy size={14} />
             Copy
           </>
         )}
@@ -182,9 +180,11 @@ const CopyRowButton = ({
 const KitBody = ({
   profile,
   listingName,
+  isMobile,
 }: {
   profile: RentalProfileData;
   listingName?: string;
+  isMobile: boolean;
 }) => {
   const { toast } = useToast();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -202,26 +202,28 @@ const KitBody = ({
   };
 
   return (
-    <div className="flex flex-col gap-1 pt-1">
+    <div className="flex flex-col gap-0.5 pt-1">
       {/* Copy Full Packet */}
       <button
         onClick={handleCopyAll}
-        className="w-full flex items-center justify-between px-3 py-3 rounded-lg bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors group mb-1"
+        className={`w-full flex items-center justify-between px-3 rounded-lg bg-primary/5 border border-primary/15 hover:bg-primary/10 transition-colors group mb-1 ${
+          isMobile ? "py-4" : "py-3"
+        }`}
       >
         <span className="text-sm font-semibold text-primary">Copy Full Application Packet</span>
         <span
-          className={`flex items-center gap-1 text-xs font-medium ${
+          className={`flex items-center gap-1.5 text-xs font-medium ${
             copiedKey === "__all__" ? "text-accent" : "text-primary/70 group-hover:text-primary"
           }`}
         >
           {copiedKey === "__all__" ? (
             <>
-              <CheckCircle2 size={13} />
+              <CheckCircle2 size={14} />
               Copied
             </>
           ) : (
             <>
-              <Copy size={13} />
+              <Copy size={14} />
               Copy All
             </>
           )}
@@ -230,7 +232,6 @@ const KitBody = ({
 
       <div className="h-px bg-border my-1" />
 
-      {/* Per-section copy */}
       {SECTIONS.map((s) => (
         <CopyRowButton
           key={s.key}
@@ -239,6 +240,7 @@ const KitBody = ({
           getText={() => getSectionText[s.key](profile)}
           copiedKey={copiedKey}
           onCopied={handleCopied}
+          isMobile={isMobile}
         />
       ))}
     </div>
@@ -274,34 +276,32 @@ const InstantApplicationKit = ({
   if (isMobile) {
     return (
       <>
-        {/* Reminder banner (always visible on mobile when kit is active) */}
+        {/* Reminder banner — sits above the fixed mobile nav bar (~56px) */}
         {!drawerOpen && (
           <div
-            className="fixed bottom-4 left-4 right-4 z-50 cursor-pointer"
+            className="fixed bottom-[64px] left-3 right-3 z-50 cursor-pointer"
             onClick={() => setDrawerOpen(true)}
           >
-            <div className="bg-background/95 backdrop-blur-sm border border-primary/20 rounded-2xl p-3 flex items-center gap-2 shadow-lg">
-              <ClipboardList size={16} className="text-primary shrink-0" />
+            <div className="bg-background/95 backdrop-blur-sm border border-primary/20 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-lg">
+              <ClipboardList size={18} className="text-primary shrink-0" />
               <span className="text-sm text-primary font-medium flex-1">
                 Need your info? Open Instant Application Kit
               </span>
-              <ChevronUp size={16} className="text-primary" />
+              <ChevronUp size={16} className="text-primary shrink-0" />
             </div>
           </div>
         )}
 
-        {/* Bottom drawer */}
+        {/* Bottom drawer — pb-16 clears the fixed bottom nav */}
         <Sheet
           open={drawerOpen}
-          onOpenChange={(open) => {
-            setDrawerOpen(open);
-          }}
+          onOpenChange={(open) => setDrawerOpen(open)}
         >
           <SheetContent
             side="bottom"
-            className="rounded-t-2xl max-h-[85vh] overflow-y-auto pb-safe"
+            className="rounded-t-2xl max-h-[85vh] overflow-y-auto pb-16"
           >
-            <SheetHeader className="mb-1">
+            <SheetHeader className="mb-2">
               <SheetTitle className="flex items-center gap-2">
                 <Sparkles size={16} className="text-primary" />
                 Instant Application Kit
@@ -315,13 +315,13 @@ const InstantApplicationKit = ({
               </p>
             )}
 
-            <KitBody profile={profile} listingName={listingName} />
+            <KitBody profile={profile} listingName={listingName} isMobile />
 
             <div className="mt-4 pt-3 border-t border-border">
               <Button
                 variant="ghost"
                 size="sm"
-                className="w-full text-muted-foreground"
+                className="w-full h-11 text-muted-foreground"
                 onClick={() => {
                   setDrawerOpen(false);
                   onDismiss();
@@ -340,13 +340,11 @@ const InstantApplicationKit = ({
   return (
     <div
       className="fixed right-4 bottom-6 z-50 w-72"
-      style={{
-        filter: "drop-shadow(0 0 20px rgba(var(--primary-rgb, 99, 102, 241), 0.12))",
-      }}
+      style={{ filter: "drop-shadow(0 0 20px rgba(99, 102, 241, 0.12))" }}
     >
       <div className="rounded-2xl border border-primary/20 bg-background/95 backdrop-blur-md shadow-2xl overflow-hidden">
-        {/* Panel header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 bg-primary/3">
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border/60 bg-primary/[0.03]">
           <div className="flex items-center gap-2">
             <Sparkles size={15} className="text-primary" />
             <div>
@@ -363,14 +361,14 @@ const InstantApplicationKit = ({
           <div className="flex items-center gap-1">
             <button
               onClick={() => setMinimized((m) => !m)}
-              className="p-1 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
               title={minimized ? "Expand" : "Collapse"}
             >
               {minimized ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
             <button
               onClick={onDismiss}
-              className="p-1 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
+              className="p-1.5 rounded-md hover:bg-muted/60 text-muted-foreground hover:text-foreground transition-colors"
               title="Dismiss"
             >
               <X size={14} />
@@ -378,7 +376,7 @@ const InstantApplicationKit = ({
           </div>
         </div>
 
-        {/* Panel body */}
+        {/* Body */}
         {!minimized && (
           <div className="px-3 py-2 max-h-[70vh] overflow-y-auto">
             {listingName && (
@@ -386,7 +384,7 @@ const InstantApplicationKit = ({
                 {listingName}
               </p>
             )}
-            <KitBody profile={profile} listingName={listingName} />
+            <KitBody profile={profile} listingName={listingName} isMobile={false} />
           </div>
         )}
       </div>
