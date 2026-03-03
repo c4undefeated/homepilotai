@@ -20,6 +20,9 @@ import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar,
 import AppShell from "@/components/layout/AppShell";
 import ListingSafetyBadge from "@/components/ListingSafetyBadge";
 import ApplicationPacketDialog from "@/components/ApplicationPacketDialog";
+import ApplyIntentModal from "@/components/ApplyIntentModal";
+import RentalProfileQuickMode from "@/components/RentalProfileQuickMode";
+import InstantApplicationKit from "@/components/InstantApplicationKit";
 import { useRentalProfile } from "@/hooks/useRentalProfile";
 import { useSearchState } from "@/hooks/useSearchState";
 import { useSavedSearches } from "@/hooks/useSavedSearches";
@@ -67,6 +70,16 @@ const HomeFinder = () => {
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const { profile, hasProfile } = useRentalProfile();
 
+  // Apply flow state
+  const [applyIntentOpen, setApplyIntentOpen] = useState(false);
+  const [quickModeOpen, setQuickModeOpen] = useState(false);
+  const [applyTargetListing, setApplyTargetListing] = useState<Listing | null>(null);
+  const [applyTargetUrl, setApplyTargetUrl] = useState<string>("");
+
+  // Instant Application Kit state
+  const [kitVisible, setKitVisible] = useState(false);
+  const [kitListingName, setKitListingName] = useState<string>("");
+
   // Search controls
   const [radiusMiles, setRadiusMiles] = useState<number>(20);
   const [visibleCount, setVisibleCount] = useState(20);
@@ -96,6 +109,15 @@ const HomeFinder = () => {
       requestAnimationFrame(() => {
         window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
       });
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── On mount: restore Instant Application Kit (mobile return) ────────────
+  useEffect(() => {
+    const saved = sessionStorage.getItem("iak_active");
+    if (saved) {
+      setKitListingName(saved);
+      setKitVisible(true);
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -285,46 +307,129 @@ const HomeFinder = () => {
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
   };
 
-  // ── Apply (Part A) ────────────────────────────────────────────────────────
-  const handleApply = async (listing: Listing) => {
-    if (!isPro) { setShowProModal(true); return; }
-    if (!hasProfile) {
-      searchState.saveScroll(window.scrollY);
-      navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
-      return;
-    }
+  // ── Pipeline + activity log (fire-and-forget) ─────────────────────────────
+  const logApplyClick = async (listing: Listing, applicationUrl: string | null) => {
+    if (!user) return;
+    const statusOrder = [
+      "saved", "contacted", "tour_requested", "tour_scheduled",
+      "applied", "approved", "rejected", "signed_lease",
+    ];
+    const applyingIdx = statusOrder.indexOf("applied");
 
-    const enrichment = enrichmentMap[listing.place_id];
-    const applicationUrl = enrichment?.application_url || null;
-
-    if (applicationUrl) {
-      if (isMobile) {
-        setInAppBrowserUrl(applicationUrl);
-        setInAppBrowserOpen(true);
-      } else {
-        window.open(applicationUrl, "_blank", "noopener,noreferrer");
-      }
-    } else {
-      setSelectedListing(listing);
-      setPacketDialogOpen(true);
-    }
-
-    // Add to pipeline (deduplicated)
-    if (user) {
+    // Pipeline tracking
+    try {
       const { data: existing } = await supabase
         .from("applications")
-        .select("id")
+        .select("id, status")
         .eq("user_id", user.id)
         .eq("home_title", listing.title)
         .maybeSingle();
+
       if (!existing) {
         await supabase.from("applications").insert({
           user_id: user.id,
           home_title: listing.title,
           address: listing.address,
           status: "applied" as any,
+          notes: "Apply clicked",
         });
+      } else {
+        const currentIdx = statusOrder.indexOf((existing as any).status as string);
+        if (currentIdx < applyingIdx) {
+          await supabase
+            .from("applications")
+            .update({ status: "applied" as any })
+            .eq("id", existing.id);
+        }
       }
+    } catch {
+      // Never block user
+    }
+
+    // Activity log
+    try {
+      await (supabase as any).from("inquiries").insert({
+        user_id: user.id,
+        property_name: listing.title,
+        property_address: listing.address,
+        inquiry_type: "apply_clicked",
+        message_content: `place_id:${listing.place_id}`,
+        contact_email_used: applicationUrl || "",
+      });
+    } catch {
+      // Never block user
+    }
+  };
+
+  // ── Open application URL (desktop: new tab, mobile: same tab) ────────────
+  const openApplicationUrl = (url: string, listing: Listing) => {
+    if (isMobile) {
+      // Persist IAK state so it survives navigation
+      sessionStorage.setItem("iak_active", listing.title);
+      setKitListingName(listing.title);
+      setKitVisible(true);
+      window.location.href = url;
+    } else {
+      window.open(url, "_blank", "noopener,noreferrer");
+      setKitListingName(listing.title);
+      setKitVisible(true);
+    }
+  };
+
+  // ── Apply (Part A) ────────────────────────────────────────────────────────
+  const handleApply = async (listing: Listing) => {
+    if (!isPro) { setShowProModal(true); return; }
+
+    const enrichment = enrichmentMap[listing.place_id];
+    const applicationUrl = enrichment?.application_url || null;
+
+    // Log pipeline + activity immediately (fire-and-forget, never blocks)
+    logApplyClick(listing, applicationUrl);
+
+    if (applicationUrl) {
+      // New flow: show Apply Intent Modal
+      setApplyTargetListing(listing);
+      setApplyTargetUrl(applicationUrl);
+      setApplyIntentOpen(true);
+    } else {
+      // Existing behavior when no application_url
+      if (!hasProfile) {
+        searchState.saveScroll(window.scrollY);
+        navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
+        return;
+      }
+      setSelectedListing(listing);
+      setPacketDialogOpen(true);
+    }
+  };
+
+  // ── Apply Intent: "Skip & Continue" ───────────────────────────────────────
+  const handleApplySkip = () => {
+    setApplyIntentOpen(false);
+    if (applyTargetListing && applyTargetUrl) {
+      openApplicationUrl(applyTargetUrl, applyTargetListing);
+    }
+  };
+
+  // ── Apply Intent: "Use My Rental Profile" ────────────────────────────────
+  const handleApplyUseProfile = () => {
+    setApplyIntentOpen(false);
+    setQuickModeOpen(true);
+  };
+
+  // ── Quick Mode: "Continue to Application" ────────────────────────────────
+  const handleQuickModeContinue = () => {
+    setQuickModeOpen(false);
+    if (applyTargetListing && applyTargetUrl) {
+      openApplicationUrl(applyTargetUrl, applyTargetListing);
+    }
+  };
+
+  // ── Quick Mode: "Skip & Continue" ────────────────────────────────────────
+  const handleQuickModeSkip = () => {
+    setQuickModeOpen(false);
+    if (applyTargetListing && applyTargetUrl) {
+      openApplicationUrl(applyTargetUrl, applyTargetListing);
     }
   };
 
@@ -366,6 +471,42 @@ const HomeFinder = () => {
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+
+      {/* Apply Intent Modal ("Apply in minutes") */}
+      <ApplyIntentModal
+        open={applyIntentOpen}
+        onOpenChange={setApplyIntentOpen}
+        onUseProfile={handleApplyUseProfile}
+        onSkip={handleApplySkip}
+      />
+
+      {/* Rental Profile Quick Mode overlay */}
+      <RentalProfileQuickMode
+        open={quickModeOpen}
+        onOpenChange={setQuickModeOpen}
+        profile={profile}
+        onContinue={handleQuickModeContinue}
+        onSkip={handleQuickModeSkip}
+        onEditSection={() => {
+          setQuickModeOpen(false);
+          searchState.saveScroll(window.scrollY);
+          navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
+        }}
+      />
+
+      {/* Instant Application Kit (floating panel / mobile drawer) */}
+      {kitVisible && profile && (
+        <InstantApplicationKit
+          visible={kitVisible}
+          profile={profile}
+          listingName={kitListingName}
+          defaultMinimized={!!(typeof window !== "undefined" && sessionStorage.getItem("iak_active"))}
+          onDismiss={() => {
+            setKitVisible(false);
+            sessionStorage.removeItem("iak_active");
+          }}
+        />
+      )}
 
       {selectedListing && profile && (
         <ApplicationPacketDialog
