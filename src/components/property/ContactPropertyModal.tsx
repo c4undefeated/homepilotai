@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Mail, Calendar, MessageSquare } from "lucide-react";
+import { Mail, MessageSquare } from "lucide-react";
 import CheckAvailabilityModal from "./CheckAvailabilityContent";
-import ScheduleTourContent from "./ScheduleTourContent";
 import AskQuestionContent from "./AskQuestionContent";
 
 interface Props {
@@ -16,7 +15,7 @@ interface Props {
 }
 
 const ContactPropertyModal = ({ open, onOpenChange, propertyName, propertyAddress, propertyEmail, defaultTab = "availability" }: Props) => {
-  const [tab, setTab] = useState(defaultTab);
+  const [tab, setTab] = useState(defaultTab === "tour" ? "availability" : defaultTab);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -26,12 +25,9 @@ const ContactPropertyModal = ({ open, onOpenChange, propertyName, propertyAddres
         </DialogHeader>
 
         <Tabs value={tab} onValueChange={setTab}>
-          <TabsList className="w-full grid grid-cols-3">
+          <TabsList className="w-full grid grid-cols-2">
             <TabsTrigger value="availability" className="text-xs gap-1">
               <Mail size={14} /> Availability
-            </TabsTrigger>
-            <TabsTrigger value="tour" className="text-xs gap-1">
-              <Calendar size={14} /> Tour
             </TabsTrigger>
             <TabsTrigger value="question" className="text-xs gap-1">
               <MessageSquare size={14} /> Question
@@ -40,14 +36,6 @@ const ContactPropertyModal = ({ open, onOpenChange, propertyName, propertyAddres
 
           <TabsContent value="availability">
             <CheckAvailabilityModal
-              propertyName={propertyName}
-              propertyAddress={propertyAddress}
-              propertyEmail={propertyEmail}
-              onDone={() => onOpenChange(false)}
-            />
-          </TabsContent>
-          <TabsContent value="tour">
-            <ScheduleTourContent
               propertyName={propertyName}
               propertyAddress={propertyAddress}
               propertyEmail={propertyEmail}
