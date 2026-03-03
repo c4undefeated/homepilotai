@@ -49,6 +49,7 @@ interface Enrichment {
   safety_label: string | null;
   safety_override: boolean;
   safety_override_value: number | null;
+  application_url: string;
 }
 
 interface Floorplan {
@@ -80,6 +81,7 @@ const emptyEnrichment = (placeId: string): Enrichment => ({
   safety_label: null,
   safety_override: false,
   safety_override_value: null,
+  application_url: "",
 });
 
 const emptyFloorplan = (placeId: string, sortOrder: number): Floorplan => ({
@@ -181,6 +183,7 @@ const AdminListings = () => {
             internal_tags: enrichment.internal_tags,
             safety_override: enrichment.safety_override,
             safety_override_value: enrichment.safety_override ? enrichment.safety_override_value : null,
+            application_url: enrichment.application_url || null,
           } as any)
           .eq("id", enrichment.id);
         if (error) throw error;
@@ -198,6 +201,7 @@ const AdminListings = () => {
             internal_tags: enrichment.internal_tags,
             safety_override: enrichment.safety_override,
             safety_override_value: enrichment.safety_override ? enrichment.safety_override_value : null,
+            application_url: enrichment.application_url || null,
           } as any)
           .select()
           .single();
@@ -459,6 +463,15 @@ const AdminListings = () => {
                         className="mt-1"
                       />
                     </div>
+                  </div>
+                  <div>
+                    <label className="text-xs text-muted-foreground">Application URL</label>
+                    <Input
+                      value={enrichment.application_url}
+                      onChange={e => setEnrichment({ ...enrichment, application_url: e.target.value })}
+                      placeholder="https://property.com/apply"
+                      className="mt-1"
+                    />
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground">Contact Notes</label>

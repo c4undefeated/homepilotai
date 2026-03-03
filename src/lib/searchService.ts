@@ -75,9 +75,9 @@ export const searchService = {
    *   - DB-level Place Details caching (cached_places table)
    *   - AI ranking + rent estimation (Gemini)
    */
-  async search(query: string): Promise<SearchResult> {
+  async search(query: string, options?: { radius_miles?: number }): Promise<SearchResult> {
     const { data, error } = await supabase.functions.invoke("home-search", {
-      body: { query },
+      body: { query, ...(options?.radius_miles ? { radius_miles: options.radius_miles } : {}) },
     });
     if (error) throw error;
     return data as SearchResult;

@@ -8,10 +8,14 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useSubscription } from "@/hooks/useSubscription";
+import { useIsMobile } from "@/hooks/use-mobile";
 import ProGateModal from "@/components/ProGateModal";
 import AffordabilityBadge, { getAffordabilityLevel } from "@/components/AffordabilityBadge";
+import InAppBrowserModal from "@/components/InAppBrowserModal";
+import TourRequestModal from "@/components/property/TourRequestModal";
 import { Search, Heart, MapPin, Sparkles, Loader2, Eye, ClipboardList, Calendar, Star, ExternalLink, Building, Calculator, Pencil, Bell } from "lucide-react";
 import AppShell from "@/components/layout/AppShell";
 import ListingSafetyBadge from "@/components/ListingSafetyBadge";
@@ -31,12 +35,22 @@ const parseRentToNumber = (rentStr: string | null): number | null => {
   return Math.round((parsed[0] + parsed[parsed.length - 1]) / 2);
 };
 
+// Stable per-listing jitter from place_id characters
+const placeIdJitter = (placeId: string): number =>
+  (Array.from(placeId).reduce((acc, c) => acc + c.charCodeAt(0), 0) % 100) / 100;
+
+interface EnrichmentEntry {
+  application_url: string | null;
+  leasing_email: string | null;
+}
+
 const HomeFinder = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const { isPro } = useSubscription();
+  const isMobile = useIsMobile();
   const searchState = useSearchState();
   const { saveSearch, getCount } = useSavedSearches();
 
@@ -53,24 +67,39 @@ const HomeFinder = () => {
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const { profile, hasProfile } = useRentalProfile();
 
-  // Track whether results were restored (so we don't overwrite on first render)
+  // Search controls
+  const [radiusMiles, setRadiusMiles] = useState<number>(20);
+  const [visibleCount, setVisibleCount] = useState(20);
+  const lastSearchTimeRef = useRef<number>(0);
+
+  // Enrichment data (application_url + leasing_email per place_id)
+  const [enrichmentMap, setEnrichmentMap] = useState<Record<string, EnrichmentEntry>>({});
+
+  // InAppBrowser state (Part C)
+  const [inAppBrowserOpen, setInAppBrowserOpen] = useState(false);
+  const [inAppBrowserUrl, setInAppBrowserUrl] = useState("");
+
+  // Tour modal state (Part B)
+  const [tourModalOpen, setTourModalOpen] = useState(false);
+  const [tourListing, setTourListing] = useState<Listing | null>(null);
+
+  // Track whether results were restored
   const restoredRef = useRef(false);
 
-  // ── On mount: restore previous search if the user navigated back ──────────
+  // ── On mount: restore previous search ────────────────────────────────────
   useEffect(() => {
     const saved = searchState.load();
     if (saved && saved.results.length > 0 && !restoredRef.current) {
       restoredRef.current = true;
       setQuery(saved.query);
       setListings(saved.results);
-      // Restore scroll position after React paints the restored results
       requestAnimationFrame(() => {
         window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
       });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Load user's budget from profile ───────────────────────────────────────
+  // ── Load user's budget ────────────────────────────────────────────────────
   useEffect(() => {
     if (!user) return;
     const loadBudget = async () => {
@@ -87,7 +116,7 @@ const HomeFinder = () => {
     loadBudget();
   }, [user]);
 
-  // ── autoSearch trigger (from Dashboard / Onboarding) ─────────────────────
+  // ── autoSearch trigger ────────────────────────────────────────────────────
   useEffect(() => {
     const autoSearch = (location.state as any)?.autoSearch;
     if (autoSearch && typeof autoSearch === "string") {
@@ -97,7 +126,26 @@ const HomeFinder = () => {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Enrich a short query with user's saved preferences ───────────────────
+  // ── Batch-fetch enrichment for returned place_ids ─────────────────────────
+  const fetchEnrichmentMap = async (placeIds: string[]) => {
+    if (!placeIds.length) return;
+    const { data } = await supabase
+      .from("properties_enriched" as any)
+      .select("place_id, application_url, leasing_email")
+      .in("place_id", placeIds);
+    if (data) {
+      const map: Record<string, EnrichmentEntry> = {};
+      (data as any[]).forEach(row => {
+        map[row.place_id] = {
+          application_url: row.application_url || null,
+          leasing_email: row.leasing_email || null,
+        };
+      });
+      setEnrichmentMap(map);
+    }
+  };
+
+  // ── Enrich a short query with profile preferences ─────────────────────────
   const enrichQuery = async (rawQuery: string): Promise<string> => {
     if (!user) return rawQuery;
     try {
@@ -129,17 +177,28 @@ const HomeFinder = () => {
     }
   };
 
-  // ── Core search: calls searchService → home-search edge function ──────────
+  // ── Core search ───────────────────────────────────────────────────────────
   const handleSearchWithQuery = async (searchQuery: string) => {
+    const throttleMs = isPro ? 3000 : 8000;
+    const timeSinceLast = Date.now() - lastSearchTimeRef.current;
+    if (lastSearchTimeRef.current > 0 && timeSinceLast < throttleMs) {
+      const waitSec = Math.ceil((throttleMs - timeSinceLast) / 1000);
+      toast({ title: "Please wait", description: `Search again in ${waitSec}s.` });
+      return;
+    }
+    lastSearchTimeRef.current = Date.now();
     setLoading(true);
+    setVisibleCount(20);
+    setEnrichmentMap({});
     try {
-      const result = await searchService.search(searchQuery);
+      const result = await searchService.search(searchQuery, { radius_miles: radiusMiles });
       const results = result.listings || [];
       setListings(results);
-      // Persist results so "Back" navigation restores them without re-searching
       searchState.save(searchQuery, results, 0);
       if (!results.length) {
         toast({ title: "No results", description: "Try a different city or broader search." });
+      } else {
+        fetchEnrichmentMap(results.map(r => r.place_id));
       }
     } catch (e: any) {
       toast({ title: "Search failed", description: e.message, variant: "destructive" });
@@ -154,7 +213,7 @@ const HomeFinder = () => {
     handleSearchWithQuery(enriched);
   };
 
-  // ── Save current search filters as an alert subscription ─────────────────
+  // ── Save search alert ─────────────────────────────────────────────────────
   const handleSaveSearch = async () => {
     if (!query.trim() || !listings.length) {
       toast({ title: "Run a search first", description: "Search for homes before saving an alert." });
@@ -205,7 +264,7 @@ const HomeFinder = () => {
     }
   };
 
-  // ── Save scroll before navigating to PropertyDetails ─────────────────────
+  // ── Navigation ────────────────────────────────────────────────────────────
   const viewDetails = (listing: Listing) => {
     searchState.saveScroll(window.scrollY);
     navigate("/property-details", { state: { listing } });
@@ -226,34 +285,73 @@ const HomeFinder = () => {
     else toast({ title: "Saved!", description: `${listing.title} added to favorites` });
   };
 
-  // ── Application pipeline ──────────────────────────────────────────────────
-  const doAddToApplications = async (listing: Listing) => {
-    if (!user) return;
-    const { error } = await supabase.from("applications").insert({
-      user_id: user.id, home_title: listing.title, address: listing.address,
-    });
-    if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
-    else toast({ title: "Added!", description: "Property added to applications" });
-  };
-
-  const handleApply = (listing: Listing) => {
+  // ── Apply (Part A) ────────────────────────────────────────────────────────
+  const handleApply = async (listing: Listing) => {
     if (!isPro) { setShowProModal(true); return; }
     if (!hasProfile) {
       searchState.saveScroll(window.scrollY);
       navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
       return;
     }
-    setSelectedListing(listing);
-    setPacketDialogOpen(true);
+
+    const enrichment = enrichmentMap[listing.place_id];
+    const applicationUrl = enrichment?.application_url || null;
+
+    if (applicationUrl) {
+      if (isMobile) {
+        setInAppBrowserUrl(applicationUrl);
+        setInAppBrowserOpen(true);
+      } else {
+        window.open(applicationUrl, "_blank", "noopener,noreferrer");
+      }
+    } else {
+      setSelectedListing(listing);
+      setPacketDialogOpen(true);
+    }
+
+    // Add to pipeline (deduplicated)
+    if (user) {
+      const { data: existing } = await supabase
+        .from("applications")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("home_title", listing.title)
+        .maybeSingle();
+      if (!existing) {
+        await supabase.from("applications").insert({
+          user_id: user.id,
+          home_title: listing.title,
+          address: listing.address,
+          status: "applied" as any,
+        });
+      }
+    }
   };
 
+  // ── Tour (Part B) ─────────────────────────────────────────────────────────
   const planTour = (listing: Listing) => {
     if (!isPro) { setShowProModal(true); return; }
-    navigate("/applications", { state: { scheduleTour: listing } });
+    setTourListing(listing);
+    setTourModalOpen(true);
   };
 
-  // ── Affordability filter ──────────────────────────────────────────────────
-  const filteredListings = listings.filter(listing => {
+  // ── Blended sort + filter ─────────────────────────────────────────────────
+  const blendedScore = (listing: Listing): number => {
+    const ratingScore = listing.rating ? listing.rating / 5 : 0.5;
+    const rentNum = parseRentToNumber(listing.estimated_rent);
+    let budgetScore = 0.5;
+    if (rentNum && recommendedMaxRent) {
+      budgetScore = rentNum <= recommendedMaxRent
+        ? 1
+        : Math.max(0, 1 - (rentNum - recommendedMaxRent) / recommendedMaxRent);
+    }
+    const jitter = placeIdJitter(listing.place_id);
+    return ratingScore * 0.4 + budgetScore * 0.3 + jitter * 0.1;
+  };
+
+  const sortedListings = [...listings].sort((a, b) => blendedScore(b) - blendedScore(a));
+
+  const filteredListings = sortedListings.filter(listing => {
     if (!filterAffordableOnly && !filterAffordableStretch) return true;
     const price = parseRentToNumber(listing.estimated_rent);
     const level = getAffordabilityLevel(price, recommendedMaxRent);
@@ -262,16 +360,52 @@ const HomeFinder = () => {
     return true;
   });
 
+  const visibleListings = filteredListings.slice(0, visibleCount);
+  const hasMore = visibleCount < filteredListings.length;
+
   return (
     <AppShell>
       <ProGateModal open={showProModal} onOpenChange={setShowProModal} />
+
       {selectedListing && profile && (
         <ApplicationPacketDialog
           open={packetDialogOpen}
           onOpenChange={setPacketDialogOpen}
           profile={profile}
           propertyName={selectedListing.title}
-          onAddToApplications={() => doAddToApplications(selectedListing)}
+          onAddToApplications={async () => {
+            if (!user) return;
+            const { data: existing } = await supabase
+              .from("applications")
+              .select("id")
+              .eq("user_id", user.id)
+              .eq("home_title", selectedListing.title)
+              .maybeSingle();
+            if (!existing) {
+              const { error } = await supabase.from("applications").insert({
+                user_id: user.id, home_title: selectedListing.title, address: selectedListing.address,
+              });
+              if (error) toast({ title: "Error", description: error.message, variant: "destructive" });
+              else toast({ title: "Added!", description: "Property added to applications" });
+            }
+          }}
+        />
+      )}
+
+      <InAppBrowserModal
+        open={inAppBrowserOpen}
+        onOpenChange={setInAppBrowserOpen}
+        url={inAppBrowserUrl}
+        label="Property Application"
+      />
+
+      {tourListing && (
+        <TourRequestModal
+          open={tourModalOpen}
+          onOpenChange={setTourModalOpen}
+          propertyName={tourListing.title}
+          propertyAddress={tourListing.address}
+          leasingEmail={enrichmentMap[tourListing.place_id]?.leasing_email}
         />
       )}
 
@@ -307,6 +441,7 @@ const HomeFinder = () => {
         </div>
       )}
 
+      {/* Search row */}
       <div className="flex gap-2 mb-4">
         <Input
           placeholder='e.g. "2 bed under $1500 near Raleigh, pet friendly"'
@@ -315,12 +450,22 @@ const HomeFinder = () => {
           onKeyDown={(e) => e.key === "Enter" && handleSearch()}
           className="flex-1"
         />
-        <Button onClick={handleSearch} disabled={loading} className="bg-gradient-primary text-primary-foreground">
+        <Select value={String(radiusMiles)} onValueChange={v => setRadiusMiles(Number(v))}>
+          <SelectTrigger className="w-[100px] shrink-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="10">10 mi</SelectItem>
+            <SelectItem value="20">20 mi</SelectItem>
+            <SelectItem value="30">30 mi</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button onClick={handleSearch} disabled={loading} className="bg-gradient-primary text-primary-foreground shrink-0">
           {loading ? <Loader2 className="animate-spin" size={18} /> : <Search size={18} />}
         </Button>
       </div>
 
-      {/* Save Search button — shown after a successful search */}
+      {/* Save Search button */}
       {listings.length > 0 && (
         <div className="mb-4">
           <Button
@@ -356,6 +501,13 @@ const HomeFinder = () => {
         </div>
       )}
 
+      {/* Results count */}
+      {!loading && filteredListings.length > 0 && (
+        <p className="text-xs text-muted-foreground mb-3">
+          Showing {visibleListings.length} of {filteredListings.length} results
+        </p>
+      )}
+
       {loading && (
         <div className="grid sm:grid-cols-2 gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -375,8 +527,10 @@ const HomeFinder = () => {
 
       {!loading && (
         <div className="grid sm:grid-cols-2 gap-4">
-          {filteredListings.map((listing) => {
+          {visibleListings.map((listing) => {
             const rentNum = parseRentToNumber(listing.estimated_rent);
+            const enrichment = enrichmentMap[listing.place_id];
+            const hasApplicationUrl = !!enrichment?.application_url;
             return (
               <Card key={listing.place_id} className="overflow-hidden hover:shadow-card-hover transition-all duration-300">
                 {/* Photo */}
@@ -393,7 +547,6 @@ const HomeFinder = () => {
                       <Building size={48} className="text-muted-foreground/30" />
                     </div>
                   )}
-                  {/* Badges overlay */}
                   <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
                     <AffordabilityBadge listingPrice={rentNum} recommendedMaxRent={recommendedMaxRent} />
                     <ListingSafetyBadge placeId={listing.place_id} lat={listing.lat} lng={listing.lng} address={listing.address} compact />
@@ -452,8 +605,18 @@ const HomeFinder = () => {
                     <Button variant="outline" size="sm" onClick={() => viewDetails(listing)} className="rounded-full flex-1">
                       <Eye size={14} className="mr-1 shrink-0" /> Details
                     </Button>
-                    <Button variant="outline" size="sm" onClick={() => handleApply(listing)} className="rounded-full flex-1">
-                      <ClipboardList size={14} className="mr-1 shrink-0" /> Apply
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleApply(listing)}
+                      className="rounded-full flex-1 flex-col h-auto py-1.5 gap-0"
+                    >
+                      <span className="flex items-center gap-1">
+                        <ClipboardList size={14} className="shrink-0" /> Apply
+                      </span>
+                      {hasApplicationUrl && (
+                        <span className="text-[10px] text-muted-foreground leading-none">Official site</span>
+                      )}
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => planTour(listing)} className="rounded-full flex-1">
                       <Calendar size={14} className="mr-1 shrink-0" /> Tour
@@ -482,6 +645,22 @@ const HomeFinder = () => {
               </Card>
             );
           })}
+        </div>
+      )}
+
+      {/* Load More / End of results */}
+      {!loading && filteredListings.length > 0 && (
+        <div className="mt-6 text-center">
+          {hasMore ? (
+            <Button
+              variant="outline"
+              onClick={() => setVisibleCount(c => Math.min(c + 10, 40))}
+            >
+              Load More
+            </Button>
+          ) : (
+            <p className="text-sm text-muted-foreground">You've reached the end of this area.</p>
+          )}
         </div>
       )}
 
