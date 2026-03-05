@@ -99,26 +99,53 @@ const HomeFinder = () => {
   // Track whether results were restored
   const restoredRef = useRef(false);
 
-  // ── On mount: restore previous search ────────────────────────────────────
+  // ── On mount: restore previous search + re-fetch enrichment ─────────────
   useEffect(() => {
     const saved = searchState.load();
     if (saved && saved.results.length > 0 && !restoredRef.current) {
       restoredRef.current = true;
       setQuery(saved.query);
       setListings(saved.results);
+      // Re-fetch enrichment so application_url is available after back-navigation
+      fetchEnrichmentMap(saved.results.map(r => r.place_id));
       requestAnimationFrame(() => {
         window.scrollTo({ top: saved.scrollY, behavior: "instant" as ScrollBehavior });
       });
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── On mount: restore Instant Application Kit (mobile return) ────────────
+  // ── On mount: restore IAK + prune stale dismiss flags ───────────────────
   useEffect(() => {
     const saved = sessionStorage.getItem("iak_active");
     if (saved) {
       setKitListingName(saved);
       setKitVisible(true);
     }
+    // Prune applyFlowDismissed if older than 10 minutes
+    try {
+      const raw = sessionStorage.getItem("applyFlowDismissed");
+      if (raw) {
+        const { dismissedAt } = JSON.parse(raw);
+        if (Date.now() - dismissedAt > 10 * 60 * 1000) {
+          sessionStorage.removeItem("applyFlowDismissed");
+        }
+      }
+    } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── On app resume (PWA/mobile switch): clear modals + dismiss flag ───────
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        // Close any open apply modals — user returned from external site
+        setApplyIntentOpen(false);
+        setQuickModeOpen(false);
+        // Clear the dismiss flag now that we've handled the return
+        try { sessionStorage.removeItem("applyFlowDismissed"); } catch { /* ignore */ }
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Load user's budget ────────────────────────────────────────────────────
@@ -363,8 +390,15 @@ const HomeFinder = () => {
 
   // ── Open application URL (desktop: new tab, mobile: same tab) ────────────
   const openApplicationUrl = (url: string, listing: Listing) => {
+    // Mark this listing's apply flow as dismissed so returning users aren't trapped
+    try {
+      sessionStorage.setItem("applyFlowDismissed", JSON.stringify({
+        dismissedAt: Date.now(),
+        dismissedListingId: listing.place_id,
+      }));
+    } catch { /* ignore */ }
+
     if (isMobile) {
-      // Persist IAK state so it survives navigation
       sessionStorage.setItem("iak_active", listing.title);
       setKitListingName(listing.title);
       setKitVisible(true);
@@ -386,21 +420,11 @@ const HomeFinder = () => {
     // Log pipeline + activity immediately (fire-and-forget, never blocks)
     logApplyClick(listing, applicationUrl);
 
-    if (applicationUrl) {
-      // New flow: show Apply Intent Modal
-      setApplyTargetListing(listing);
-      setApplyTargetUrl(applicationUrl);
-      setApplyIntentOpen(true);
-    } else {
-      // Existing behavior when no application_url
-      if (!hasProfile) {
-        searchState.saveScroll(window.scrollY);
-        navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
-        return;
-      }
-      setSelectedListing(listing);
-      setPacketDialogOpen(true);
-    }
+    // Always show intent modal. applyTargetUrl="" signals no external URL.
+    // This prevents stale URL from a previous listing bleeding into this one.
+    setApplyTargetListing(listing);
+    setApplyTargetUrl(applicationUrl ?? "");
+    setApplyIntentOpen(true);
   };
 
   // ── Apply Intent: "Skip & Continue" ───────────────────────────────────────
@@ -420,14 +444,27 @@ const HomeFinder = () => {
   // ── Quick Mode: "Continue to Application" ────────────────────────────────
   const handleQuickModeContinue = () => {
     setQuickModeOpen(false);
-    if (applyTargetListing && applyTargetUrl) {
+    if (!applyTargetListing) return;
+
+    if (applyTargetUrl) {
+      // Has external URL — open it + show IAK
       openApplicationUrl(applyTargetUrl, applyTargetListing);
+    } else {
+      // No external URL — fall back to in-app behavior
+      if (!hasProfile) {
+        searchState.saveScroll(window.scrollY);
+        navigate("/rental-profile", { state: { returnTo: "/home-finder" } });
+      } else {
+        setSelectedListing(applyTargetListing);
+        setPacketDialogOpen(true);
+      }
     }
   };
 
   // ── Quick Mode: "Skip & Continue" ────────────────────────────────────────
   const handleQuickModeSkip = () => {
     setQuickModeOpen(false);
+    // Skip only makes sense when there is an external URL (button is disabled otherwise)
     if (applyTargetListing && applyTargetUrl) {
       openApplicationUrl(applyTargetUrl, applyTargetListing);
     }
@@ -476,6 +513,7 @@ const HomeFinder = () => {
       <ApplyIntentModal
         open={applyIntentOpen}
         onOpenChange={setApplyIntentOpen}
+        hasApplicationUrl={!!applyTargetUrl}
         onUseProfile={handleApplyUseProfile}
         onSkip={handleApplySkip}
       />
