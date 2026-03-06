@@ -33,15 +33,7 @@ const MAX_RESULTS = 20;
 // AI: parse natural-language query → structured filters
 // ---------------------------------------------------------------------------
 async function parseFilters(query: string, apiKey: string) {
-  const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "google/gemini-2.5-flash-lite",
-      messages: [
-        {
-          role: "system",
-          content: `You extract search filters from rental home queries. Return ONLY a JSON object:
+  const systemInstruction = `You extract search filters from rental home queries. Return ONLY a JSON object:
 {
   "city": "city name",
   "state": "state abbreviation or full name",
@@ -51,17 +43,24 @@ async function parseFilters(query: string, apiKey: string) {
   "budget": null or number,
   "lifestyle": [] (array of preferences like "pet friendly", "near downtown", etc.)
 }
-Do NOT invent data. If a field isn't mentioned, use null (or empty array for lifestyle). Always extract city and state. If state isn't explicitly mentioned, infer it from the city. Return ONLY valid JSON.`,
-        },
-        { role: "user", content: query },
-      ],
-    }),
-  });
+Do NOT invent data. If a field isn't mentioned, use null (or empty array for lifestyle). Always extract city and state. If state isn't explicitly mentioned, infer it from the city. Return ONLY valid JSON.`;
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: "user", parts: [{ text: query }] }],
+      }),
+    },
+  );
 
   if (!response.ok) throw new Error("Failed to parse search query");
 
   const data = await response.json();
-  let content = data.choices?.[0]?.message?.content || "";
+  let content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
   content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
 
   try {
@@ -228,27 +227,26 @@ Return ONLY a JSON array sorted by best match first:
 Include ALL properties. Return ONLY valid JSON array, no markdown.`;
 
   try {
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash-lite",
-        messages: [
-          { role: "system", content: prompt },
-          {
-            role: "user",
-            content: `User query: "${filters._originalQuery || "apartments in " + filters.city}"\n\nProperties:\n${JSON.stringify(summaries)}`,
-          },
-        ],
-      }),
-    });
+    const userContent = `User query: "${filters._originalQuery || "apartments in " + filters.city}"\n\nProperties:\n${JSON.stringify(summaries)}`;
+
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: prompt }] },
+          contents: [{ role: "user", parts: [{ text: userContent }] }],
+        }),
+      },
+    );
 
     if (!response.ok) {
       return listings.map((l) => ({ ...l, estimated_rent: null, match_score: null }));
     }
 
     const data = await response.json();
-    let content = data.choices?.[0]?.message?.content || "";
+    let content = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
     content = content.replace(/```json\s*/g, "").replace(/```\s*/g, "").trim();
 
     const ranked = JSON.parse(content);
@@ -293,8 +291,8 @@ serve(async (req) => {
     const GOOGLE_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
     if (!GOOGLE_KEY) throw new Error("GOOGLE_PLACES_API_KEY is not configured");
 
-    const AI_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!AI_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const AI_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!AI_KEY) throw new Error("GEMINI_API_KEY is not configured");
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,

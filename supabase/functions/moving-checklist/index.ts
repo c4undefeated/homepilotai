@@ -37,8 +37,8 @@ serve(async (req) => {
   try {
     const { moveDate, currentAddress, newAddress } = await req.json();
 
-    const AI_KEY = Deno.env.get("LOVABLE_API_KEY");
-    if (!AI_KEY) throw new Error("LOVABLE_API_KEY is not configured");
+    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+    if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
 
     const systemPrompt =
       `You are a moving assistant. Return ONLY valid JSON with no markdown, no prose, no code fences.` +
@@ -60,18 +60,18 @@ serve(async (req) => {
       ` on ${moveDate || "an upcoming date"}.` +
       ` Generate a comprehensive moving checklist and cost estimate.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${AI_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash-lite",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userMessage },
-        ],
-        temperature: 0.4,
-      }),
-    });
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userMessage }] }],
+          generationConfig: { temperature: 0.4 },
+        }),
+      },
+    );
 
     if (!response.ok) {
       if (response.status === 429) {
@@ -80,12 +80,12 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      throw new Error(`AI API error: ${response.status}`);
+      throw new Error(`Gemini API error: ${response.status}`);
     }
 
     const data = await response.json();
     let content: string =
-      data.choices?.[0]?.message?.content ?? "";
+      data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
 
     // Strip markdown code fences if the model wrapped the JSON
     content = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
