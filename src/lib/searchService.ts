@@ -45,6 +45,12 @@ export interface SearchFilters {
 export interface SearchResult {
   listings: Listing[];
   filters: SearchFilters & { _originalQuery?: string };
+  /** Total results returned by the backend (may be up to 40) */
+  total_found?: number;
+  /** Whether the backend has additional results beyond what was returned */
+  has_more?: boolean;
+  /** Recommended initial visible count (default 20) */
+  visible_count?: number;
 }
 
 // Future: SavedSearch shape (for Saved Searches feature)

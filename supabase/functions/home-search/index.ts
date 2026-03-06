@@ -25,9 +25,49 @@ const SEARCH_KEYWORDS = [
   "leasing office",
 ];
 
-const SEARCH_RADII = [5000, 10000, 15000]; // metres
+// How many candidates to assemble from NearbySearch results
+const CANDIDATE_POOL = 40;
+// Only fetch Place Details (expensive) for this many; the rest use cache or basic data
+const INITIAL_ENRICH_COUNT = 20;
 
-const MAX_RESULTS = 20;
+// ---------------------------------------------------------------------------
+// Compute search radii (metres) from a user-selected radius in miles.
+// Three concentric rings at 25%, 60%, and 100% of max radius.
+// ---------------------------------------------------------------------------
+function computeSearchRadii(radiusMiles: number): number[] {
+  const maxMetres = Math.round(radiusMiles * 1609.34);
+  return [
+    Math.round(maxMetres * 0.25),
+    Math.round(maxMetres * 0.6),
+    maxMetres,
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Blended candidate score for pre-ranking before Place Details enrichment.
+// Factors: rating strength, review count (legitimacy), distance from centre.
+// ---------------------------------------------------------------------------
+function blendedCandidateScore(
+  place: any,
+  centerLat: number,
+  centerLng: number,
+  maxRadiusKm: number
+): number {
+  const rating = (place.rating || 0) / 5; // 0–1
+  const reviews = Math.min((place.user_ratings_total || 0) / 200, 1); // 0–1, saturates at 200
+  const pLat = place.geometry?.location?.lat ?? centerLat;
+  const pLng = place.geometry?.location?.lng ?? centerLng;
+  const distKm =
+    Math.sqrt(
+      Math.pow((pLat - centerLat) * 111, 2) +
+        Math.pow(
+          (pLng - centerLng) * 111 * Math.cos((centerLat * Math.PI) / 180),
+          2
+        )
+    );
+  const distScore = Math.max(0, 1 - distKm / maxRadiusKm); // closer = higher
+  return rating * 0.45 + reviews * 0.3 + distScore * 0.25;
+}
 
 // ---------------------------------------------------------------------------
 // AI: parse natural-language query → structured filters
@@ -186,6 +226,34 @@ function buildListingFromDetail(
 }
 
 // ---------------------------------------------------------------------------
+// Build a lightweight listing directly from NearbySearch data (no Detail call)
+// Used for positions 21–40 when not in DB cache — avoids expensive API calls.
+// ---------------------------------------------------------------------------
+function buildListingFromNearby(place: any, googleKey: string): any {
+  const photos: string[] = (place.photos || [])
+    .slice(0, 3)
+    .map(
+      (p: any) =>
+        `https://maps.googleapis.com/maps/api/place/photo?maxwidth=800&photo_reference=${p.photo_reference}&key=${googleKey}`
+    );
+
+  return {
+    place_id: place.place_id,
+    title: place.name,
+    address: place.vicinity || place.formatted_address || "",
+    lat: place.geometry?.location?.lat ?? null,
+    lng: place.geometry?.location?.lng ?? null,
+    rating: place.rating ?? null,
+    total_ratings: place.user_ratings_total ?? null,
+    phone: null,        // not available from NearbySearch
+    website: null,      // not available from NearbySearch
+    opening_hours: null, // not available from NearbySearch
+    photos,
+    google_maps_url: `https://www.google.com/maps/place/?q=place_id:${place.place_id}`,
+  };
+}
+
+// ---------------------------------------------------------------------------
 // AI: filter + rank results and estimate monthly rent ranges
 // ---------------------------------------------------------------------------
 async function aiFilterAndEstimate(
@@ -286,7 +354,7 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { query } = await req.json();
+    const { query, radius_miles = 20 } = await req.json();
 
     const GOOGLE_KEY = Deno.env.get("GOOGLE_PLACES_API_KEY");
     if (!GOOGLE_KEY) throw new Error("GOOGLE_PLACES_API_KEY is not configured");
@@ -308,14 +376,21 @@ serve(async (req) => {
     }
 
     const locationStr = `${filters.city}, ${filters.state || ""}`.trim();
-    const isolateCacheKey = `v3|${locationStr.toLowerCase()}`;
+    const isolateCacheKey = `v4|${locationStr.toLowerCase()}|r${radius_miles}`;
 
     // ── Isolate cache hit: skip Google calls entirely ─────────────────────────
     const isolateCached = isolateCache.get(isolateCacheKey);
     if (isolateCached && Date.now() - isolateCached.ts < ISOLATE_CACHE_TTL) {
       const filtered = await aiFilterAndEstimate(isolateCached.data, filters, AI_KEY);
+      const total_found = filtered.length;
       return new Response(
-        JSON.stringify({ listings: filtered.slice(0, MAX_RESULTS), filters }),
+        JSON.stringify({
+          listings: filtered,
+          filters,
+          total_found,
+          has_more: false,
+          visible_count: Math.min(20, total_found),
+        }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -324,8 +399,12 @@ serve(async (req) => {
     const { lat, lng } = await geocode(locationStr, GOOGLE_KEY);
 
     // ── 3. NearbySearch: 5 keywords × 3 radii = 15 cheap API calls ───────────
+    // Radii respect the user-selected radius (not hardcoded to 15km any more)
+    const searchRadii = computeSearchRadii(radius_miles);
+    const maxRadiusKm = (radius_miles * 1609.34) / 1000;
+
     const searchTasks = SEARCH_KEYWORDS.flatMap((kw) =>
-      SEARCH_RADII.map((r) => nearbySearch(kw, lat, lng, r, GOOGLE_KEY))
+      searchRadii.map((r) => nearbySearch(kw, lat, lng, r, GOOGLE_KEY))
     );
     const allBatches = await Promise.all(searchTasks);
 
@@ -338,10 +417,15 @@ serve(async (req) => {
       }
     }
 
-    // Sort by rating descending, keep top MAX_RESULTS
+    // Blended sort: rating strength + review legitimacy + proximity
+    // Pick top CANDIDATE_POOL (40) to assemble the full result set
     const topEntries = Array.from(nearbyMap.entries())
-      .sort((a, b) => (b[1].rating || 0) - (a[1].rating || 0))
-      .slice(0, MAX_RESULTS);
+      .sort(
+        (a, b) =>
+          blendedCandidateScore(b[1], lat, lng, maxRadiusKm) -
+          blendedCandidateScore(a[1], lat, lng, maxRadiusKm)
+      )
+      .slice(0, CANDIDATE_POOL);
 
     const topPlaceIds = topEntries.map(([id]) => id);
 
@@ -357,16 +441,20 @@ serve(async (req) => {
       (cachedRows || []).map((r: any) => [r.place_id, r])
     );
 
+    // Split candidates: first 20 get full enrichment, rest use cache-or-basic
+    const enrichEntries = topEntries.slice(0, INITIAL_ENRICH_COUNT);
+    const basicEntries = topEntries.slice(INITIAL_ENRICH_COUNT);
+
+    const uncachedEnrich = enrichEntries.filter(([id]) => !dbCacheMap.has(id));
+
     console.log(
       `DB cache: ${dbCacheMap.size}/${topPlaceIds.length} places fresh. ` +
-        `Fetching details for ${topPlaceIds.length - dbCacheMap.size} uncached places.`
+        `Fetching Place Details for ${uncachedEnrich.length} uncached (of first ${INITIAL_ENRICH_COUNT}).`
     );
 
-    // ── 5. Fetch Place Details ONLY for uncached places (expensive calls) ─────
-    const uncachedEntries = topEntries.filter(([id]) => !dbCacheMap.has(id));
-
+    // ── 5. Fetch Place Details ONLY for uncached places in first 20 ───────────
     const freshResults = await Promise.all(
-      uncachedEntries.map(async ([placeId, place]) => {
+      uncachedEnrich.map(async ([placeId, place]) => {
         const detail = await fetchPlaceDetails(placeId, GOOGLE_KEY);
         return { placeId, place, detail };
       })
@@ -401,10 +489,12 @@ serve(async (req) => {
       await supabase.from("cached_places").upsert(rows, { onConflict: "place_id" });
     }
 
-    // ── 7. Assemble listings (DB cache first, then fresh results) ─────────────
+    // ── 7. Assemble listings ──────────────────────────────────────────────────
+    // First 20: DB cache → fresh Place Details (fully enriched)
+    // Next 20: DB cache → NearbySearch basic data (cost-free fallback)
     const listings: any[] = [];
 
-    for (const [placeId, place] of topEntries) {
+    for (const [placeId, place] of enrichEntries) {
       if (dbCacheMap.has(placeId)) {
         listings.push(buildListingFromCache(dbCacheMap.get(placeId), GOOGLE_KEY));
       } else {
@@ -416,14 +506,31 @@ serve(async (req) => {
       }
     }
 
+    for (const [placeId, place] of basicEntries) {
+      if (dbCacheMap.has(placeId)) {
+        // Already fully cached — serve rich data for free
+        listings.push(buildListingFromCache(dbCacheMap.get(placeId), GOOGLE_KEY));
+      } else {
+        // Not cached — use basic NearbySearch data (no Place Details call)
+        listings.push(buildListingFromNearby(place, GOOGLE_KEY));
+      }
+    }
+
     // ── 8. Warm isolate cache with raw listings ───────────────────────────────
     isolateCache.set(isolateCacheKey, { data: listings, ts: Date.now() });
 
-    // ── 9. AI rank + rent estimate ────────────────────────────────────────────
-    const filtered = await aiFilterAndEstimate(listings, filters, AI_KEY);
+    // ── 9. AI rank + rent estimate (across all candidates) ───────────────────
+    const ranked = await aiFilterAndEstimate(listings, filters, AI_KEY);
+    const total_found = ranked.length;
 
     return new Response(
-      JSON.stringify({ listings: filtered.slice(0, MAX_RESULTS), filters }),
+      JSON.stringify({
+        listings: ranked,
+        filters,
+        total_found,
+        has_more: false, // we return everything we found; frontend paginates
+        visible_count: Math.min(20, total_found),
+      }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
