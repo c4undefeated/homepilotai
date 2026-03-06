@@ -37,16 +37,11 @@ serve(async (req) => {
   try {
     const { moveDate, currentAddress, newAddress } = await req.json();
 
-    const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
-    if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
+    const AI_KEY = Deno.env.get("LOVABLE_API_KEY");
+    if (!AI_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
-    const prompt =
-      `You are a moving assistant. I'm moving` +
-      `${currentAddress ? ` from ${currentAddress}` : ""}` +
-      `${newAddress ? ` to ${newAddress}` : ""}` +
-      ` on ${moveDate || "an upcoming date"}.` +
-      `\n\nGenerate a comprehensive moving checklist and cost estimate.` +
-      `\n\nReturn ONLY valid JSON with no markdown, no prose, no code fences.` +
+    const systemPrompt =
+      `You are a moving assistant. Return ONLY valid JSON with no markdown, no prose, no code fences.` +
       `\nThe JSON must match this exact shape:` +
       `\n{` +
       `\n  "tasks": [` +
@@ -58,17 +53,25 @@ serve(async (req) => {
       `\ndays_before_move: days before move date this should be done (0 = moving day, negative = after move).` +
       `\nInclude 15-25 tasks across all categories. estimated_cost is total moving cost in USD as a number.`;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4 },
-        }),
-      },
-    );
+    const userMessage =
+      `I'm moving` +
+      `${currentAddress ? ` from ${currentAddress}` : ""}` +
+      `${newAddress ? ` to ${newAddress}` : ""}` +
+      ` on ${moveDate || "an upcoming date"}.` +
+      ` Generate a comprehensive moving checklist and cost estimate.`;
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${AI_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-lite",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userMessage },
+        ],
+        temperature: 0.4,
+      }),
+    });
 
     if (!response.ok) {
       if (response.status === 429) {
@@ -77,12 +80,12 @@ serve(async (req) => {
           { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
         );
       }
-      throw new Error(`Gemini API error: ${response.status}`);
+      throw new Error(`AI API error: ${response.status}`);
     }
 
     const data = await response.json();
     let content: string =
-      data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      data.choices?.[0]?.message?.content ?? "";
 
     // Strip markdown code fences if the model wrapped the JSON
     content = content.replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "").trim();
