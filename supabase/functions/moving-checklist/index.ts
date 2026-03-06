@@ -40,13 +40,8 @@ serve(async (req) => {
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
 
-    const prompt =
-      `You are a moving assistant. I'm moving` +
-      `${currentAddress ? ` from ${currentAddress}` : ""}` +
-      `${newAddress ? ` to ${newAddress}` : ""}` +
-      ` on ${moveDate || "an upcoming date"}.` +
-      `\n\nGenerate a comprehensive moving checklist and cost estimate.` +
-      `\n\nReturn ONLY valid JSON with no markdown, no prose, no code fences.` +
+    const systemPrompt =
+      `You are a moving assistant. Return ONLY valid JSON with no markdown, no prose, no code fences.` +
       `\nThe JSON must match this exact shape:` +
       `\n{` +
       `\n  "tasks": [` +
@@ -58,13 +53,21 @@ serve(async (req) => {
       `\ndays_before_move: days before move date this should be done (0 = moving day, negative = after move).` +
       `\nInclude 15-25 tasks across all categories. estimated_cost is total moving cost in USD as a number.`;
 
+    const userMessage =
+      `I'm moving` +
+      `${currentAddress ? ` from ${currentAddress}` : ""}` +
+      `${newAddress ? ` to ${newAddress}` : ""}` +
+      ` on ${moveDate || "an upcoming date"}.` +
+      ` Generate a comprehensive moving checklist and cost estimate.`;
+
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts: [{ text: userMessage }] }],
           generationConfig: { temperature: 0.4 },
         }),
       },
