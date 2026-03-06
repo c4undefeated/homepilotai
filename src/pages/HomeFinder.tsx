@@ -66,6 +66,8 @@ const HomeFinder = () => {
   const [budgetLoaded, setBudgetLoaded] = useState(false);
   const [filterAffordableOnly, setFilterAffordableOnly] = useState(false);
   const [filterAffordableStretch, setFilterAffordableStretch] = useState(false);
+  // Total results the backend found (may exceed initial visible 20)
+  const [totalFound, setTotalFound] = useState<number>(0);
   const [packetDialogOpen, setPacketDialogOpen] = useState(false);
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const { profile, hasProfile } = useRentalProfile();
@@ -106,6 +108,7 @@ const HomeFinder = () => {
       restoredRef.current = true;
       setQuery(saved.query);
       setListings(saved.results);
+      setTotalFound(saved.results.length);
       // Re-fetch enrichment so application_url is available after back-navigation
       fetchEnrichmentMap(saved.results.map(r => r.place_id));
       requestAnimationFrame(() => {
@@ -238,15 +241,18 @@ const HomeFinder = () => {
     lastSearchTimeRef.current = Date.now();
     setLoading(true);
     setVisibleCount(20);
+    setTotalFound(0);
     setEnrichmentMap({});
     try {
       const result = await searchService.search(searchQuery, { radius_miles: radiusMiles });
       const results = result.listings || [];
       setListings(results);
+      setTotalFound(result.total_found ?? results.length);
       searchState.save(searchQuery, results, 0);
       if (!results.length) {
         toast({ title: "No results", description: "Try a different city or broader search." });
       } else {
+        // Fetch enrichment for all returned results (backend may return up to 40)
         fetchEnrichmentMap(results.map(r => r.place_id));
       }
     } catch (e: any) {
@@ -480,6 +486,7 @@ const HomeFinder = () => {
   // ── Blended sort + filter ─────────────────────────────────────────────────
   const blendedScore = (listing: Listing): number => {
     const ratingScore = listing.rating ? listing.rating / 5 : 0.5;
+    const aiScore = listing.match_score ? listing.match_score / 100 : 0.5;
     const rentNum = parseRentToNumber(listing.estimated_rent);
     let budgetScore = 0.5;
     if (rentNum && recommendedMaxRent) {
@@ -488,7 +495,7 @@ const HomeFinder = () => {
         : Math.max(0, 1 - (rentNum - recommendedMaxRent) / recommendedMaxRent);
     }
     const jitter = placeIdJitter(listing.place_id);
-    return ratingScore * 0.4 + budgetScore * 0.3 + jitter * 0.1;
+    return aiScore * 0.35 + ratingScore * 0.3 + budgetScore * 0.25 + jitter * 0.1;
   };
 
   const sortedListings = [...listings].sort((a, b) => blendedScore(b) - blendedScore(a));
@@ -833,12 +840,16 @@ const HomeFinder = () => {
           {hasMore ? (
             <Button
               variant="outline"
-              onClick={() => setVisibleCount(c => Math.min(c + 10, 40))}
+              onClick={() => setVisibleCount(c => Math.min(c + 10, filteredListings.length))}
             >
-              Load More
+              Load More ({filteredListings.length - visibleCount} remaining)
             </Button>
           ) : (
-            <p className="text-sm text-muted-foreground">You've reached the end of this area.</p>
+            <p className="text-sm text-muted-foreground">
+              {totalFound > 0
+                ? `Showing all ${filteredListings.length} results in this area.`
+                : "You've reached the end of this area."}
+            </p>
           )}
         </div>
       )}
