@@ -170,11 +170,28 @@ const HomeFinder = () => {
 
   // ── autoSearch trigger ────────────────────────────────────────────────────
   useEffect(() => {
-    const autoSearch = (location.state as any)?.autoSearch;
-    if (autoSearch && typeof autoSearch === "string") {
-      setQuery(autoSearch);
+    const state = location.state as any;
+
+    // Legacy: autoSearch string from other parts of the app
+    if (state?.autoSearch && typeof state.autoSearch === "string") {
+      setQuery(state.autoSearch);
       window.history.replaceState({}, document.title);
-      handleSearchWithQuery(autoSearch);
+      handleSearchWithQuery(state.autoSearch);
+      return;
+    }
+
+    // Run Search: re-run a saved search with its stored parameters
+    if (state?.runSavedSearch) {
+      const params = state.runSavedSearch;
+      // Prefer structured query from search_params, fall back to raw search_query
+      const q: string = params.search_params?.query || params.search_query || "";
+      const radius: number = params.search_params?.radius_miles ?? 20;
+      window.history.replaceState({}, document.title);
+      if (q) {
+        setQuery(q);
+        setRadiusMiles(radius);
+        handleSearchWithQuery(q);
+      }
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -300,6 +317,8 @@ const HomeFinder = () => {
       );
       const maxBudget = profileData?.recommended_max_rent ?? profileData?.budget_max ?? null;
 
+      const lifestyleTags: string[] = profileData?.lifestyle_preferences ?? [];
+
       const { error } = await saveSearch({
         search_query: query,
         city,
@@ -308,6 +327,18 @@ const HomeFinder = () => {
         bedrooms,
         pet_friendly: petFriendly,
         commute_address: null,
+        alert_frequency: isPro ? "instant" : "weekly",
+        search_params: {
+          query,
+          city,
+          state,
+          radius_miles: radiusMiles,
+          budget: maxBudget,
+          beds: bedrooms,
+          baths: null,
+          lifestyle_tags: lifestyleTags,
+          sort_mode: "best_match",
+        },
       });
 
       if (error) toast({ title: "Error saving search", description: error, variant: "destructive" });

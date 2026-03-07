@@ -2,6 +2,21 @@ import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 
+/** Structured search parameters stored alongside the raw query text.
+ *  Allows the alert engine and Run Search to re-run the search precisely.
+ */
+export interface SearchParams {
+  query: string;
+  city: string | null;
+  state: string | null;
+  radius_miles: number | null;
+  budget: number | null;
+  beds: number | null;
+  baths: number | null;
+  lifestyle_tags: string[];
+  sort_mode: string;
+}
+
 export interface SavedSearch {
   id: string;
   search_query: string;
@@ -11,11 +26,14 @@ export interface SavedSearch {
   bedrooms: number | null;
   pet_friendly: boolean;
   commute_address: string | null;
+  search_params: SearchParams | null;   // null for legacy rows
+  alert_frequency: "daily" | "weekly" | "instant";
+  last_checked_at: string | null;
   created_at: string;
   last_alert_sent_at: string | null;
 }
 
-export type NewSavedSearch = Omit<SavedSearch, "id" | "created_at" | "last_alert_sent_at">;
+export type NewSavedSearch = Omit<SavedSearch, "id" | "created_at" | "last_alert_sent_at" | "last_checked_at">;
 
 export const useSavedSearches = () => {
   const { user } = useAuth();
