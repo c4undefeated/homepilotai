@@ -1,4 +1,4 @@
-export default async function handler(req, res) {
+export default async function handler(req: any, res: any) {
   try {
     const authHeader = req.headers.authorization;
     const expected = `Bearer ${process.env.CRON_SECRET}`;
@@ -19,9 +19,9 @@ export default async function handler(req, res) {
 
     const text = await response.text();
 
-    res.status(response.status).send(text);
-  } catch (error) {
-    res.status(500).json({
+    return res.status(response.status).send(text);
+  } catch (error: any) {
+    return res.status(500).json({
       error: error?.message || "Failed to call check-saved-searches"
     });
   }
