@@ -47,20 +47,26 @@ serve(async (req) => {
   try {
     const rawBody = await req.text();
 
-    // Verify Stripe webhook signature
+    // Verify Stripe webhook signature — reject all requests if secret is not configured
     const sigHeader = req.headers.get("stripe-signature");
-    if (webhookSecret && sigHeader) {
-      const valid = await verifyStripeSignature(rawBody, sigHeader, webhookSecret);
-      if (!valid) {
-        console.error("Invalid Stripe webhook signature");
-        return new Response(JSON.stringify({ error: "Invalid signature" }), {
-          status: 401,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-    } else if (webhookSecret && !sigHeader) {
+    if (!webhookSecret) {
+      console.error("STRIPE_WEBHOOK_SECRET is not set — rejecting request");
+      return new Response(JSON.stringify({ error: "Webhook secret not configured" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (!sigHeader) {
       console.error("Missing stripe-signature header");
       return new Response(JSON.stringify({ error: "Missing signature" }), {
+        status: 401,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const valid = await verifyStripeSignature(rawBody, sigHeader, webhookSecret);
+    if (!valid) {
+      console.error("Invalid Stripe webhook signature");
+      return new Response(JSON.stringify({ error: "Invalid signature" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
