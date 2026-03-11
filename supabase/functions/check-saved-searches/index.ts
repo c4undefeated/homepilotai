@@ -311,9 +311,6 @@ async function sendAlertEmail(
   const previewListings = newListings.slice(0, 5);
 
   const listingCards = previewListings.map(l => {
-    const photoUrl = l.photos?.[0]
-      ? `https://maps.googleapis.com/maps/api/place/photo?maxwidth=400&photo_reference=${l.photos[0]}&key=PLACEHOLDER`
-      : null;
     const rent = l.estimated_rent ?? "Rent unavailable";
     const title = l.title ?? "Apartment";
     const address = l.address ?? "";
@@ -321,7 +318,6 @@ async function sendAlertEmail(
 
     return `
       <div style="margin-bottom:16px;border:1px solid #e5e7eb;border-radius:8px;overflow:hidden">
-        ${photoUrl ? `<img src="${photoUrl}" alt="${escapeHtml(title)}" style="width:100%;height:160px;object-fit:cover;display:block" />` : ""}
         <div style="padding:12px 16px">
           <p style="margin:0;font-weight:600;font-size:15px">${escapeHtml(title)}</p>
           ${address ? `<p style="margin:4px 0 0;font-size:13px;color:#6b7280">${escapeHtml(address)}</p>` : ""}

@@ -86,13 +86,12 @@ serve(async (req) => {
       processed: false,
     });
 
-    // Find user by email
+    // Find user by email — use getUserByEmail (O(1)) instead of listUsers (O(n))
     let targetUserId: string | null = null;
     if (customerEmail) {
-      const { data: authData } = await supabase.auth.admin.listUsers();
-      const authUser = authData?.users?.find((u: any) => u.email === customerEmail);
-      if (authUser) {
-        targetUserId = authUser.id;
+      const { data: authData } = await supabase.auth.admin.getUserByEmail(customerEmail);
+      if (authData?.user) {
+        targetUserId = authData.user.id;
       }
     }
 
