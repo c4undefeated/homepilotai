@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
     }
 
     // Calculate via AI
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
-    if (!lovableApiKey) {
+    const geminiApiKey = Deno.env.get("GEMINI_API_KEY");
+    if (!geminiApiKey) {
       return new Response(JSON.stringify({ error: "AI key not configured" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -86,22 +86,21 @@ Return ONLY a JSON object with these exact fields:
 
 Rules:
 - Score >= 8 = "Very Safe"
-- Score >= 5 and < 8 = "Average"  
+- Score >= 5 and < 8 = "Average"
 - Score < 5 = "Higher Crime Area"
 - Be realistic and balanced. Most suburban apartments score 6-8. Urban areas vary 4-8. Rural areas 7-9.`;
 
-    const aiResponse = await fetch("https://api.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${lovableApiKey}`,
+    const aiResponse = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${encodeURIComponent(geminiApiKey)}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3 },
+        }),
       },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [{ role: "user", content: prompt }],
-        temperature: 0.3,
-      }),
-    });
+    );
 
     if (!aiResponse.ok) {
       const errText = await aiResponse.text();
@@ -113,7 +112,7 @@ Rules:
     }
 
     const aiData = await aiResponse.json();
-    const content = aiData.choices?.[0]?.message?.content || "";
+    const content = aiData.candidates?.[0]?.content?.parts?.[0]?.text || "";
 
     // Parse JSON from AI response
     let score = 6.5;
